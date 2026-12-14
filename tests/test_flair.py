@@ -192,3 +192,20 @@ def test_pack_file_roundtrip(tmp_path):
     pack.save(data, str(tmp_path / "p"))
     back = pack.load(str(tmp_path / "p"))
     assert all(np.array_equal(back[k], data[k]) for k in pack.FIELDS)
+
+
+# ---------- Elo ----------
+
+def test_elo_estimate_recovers_rating():
+    from flair.elo import estimate, expected
+    true = 1500
+    matches = [(opp, round(200 * expected(true, opp)), 0, 200 - round(200 * expected(true, opp))) for opp in (1320, 1600, 1900)]
+    elo, lo, hi = estimate(matches)
+    assert abs(elo - true) <= 10 and lo < true < hi
+
+
+def test_elo_interval_shrinks_with_more_games():
+    from flair.elo import estimate
+    _, lo10, hi10 = estimate([(1320, 5, 0, 5)])
+    _, lo100, hi100 = estimate([(1320, 50, 0, 50)])
+    assert (hi100 - lo100) < (hi10 - lo10) / 2

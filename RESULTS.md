@@ -78,8 +78,8 @@ Fichiers : `results/elo/` (JSON + PGN, toutes les parties finissent par un mat, 
 
 Le seul adversaire calibré est Stockfish limité à `UCI_Elo 1320`, son réglage le plus faible.
 
-- **Flair : environ 1320 Elo**, avec un intervalle de confiance d'environ 1070 à 1570.
-- **kev-chess-0.8b joué seul : environ 940 Elo**, avec un intervalle très large (de ~400 à ~1100).
+- **Flair : environ 1320 Elo**, avec un intervalle de confiance d'environ 1100 à 1540.
+- **kev-chess-0.8b joué seul : environ 940 Elo**, avec un intervalle très large (de ~430 à ~1230).
   Il bat systématiquement un joueur aléatoire et ne gagne aucune partie contre Stockfish bridé.
 
 Précautions :
