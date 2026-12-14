@@ -1,0 +1,14 @@
+800 positions de test (dont 56 critiques)
+
+petit réseau · flair seul          coup de Stockfish  30.0 %  ·  positions critiques  67.9 %  ·     0.0 sims  ·       2 ms
+petit réseau · MCTS fixe 160       coup de Stockfish  32.5 %  ·  positions critiques  71.4 %  ·   157.8 sims  ·     115 ms
+petit réseau · MCTS adaptatif ≤160 coup de Stockfish  32.5 %  ·  positions critiques  71.4 %  ·   134.9 sims  ·      99 ms
+gros réseau · flair seul           coup de Stockfish  29.2 %  ·  positions critiques  64.3 %  ·     0.0 sims  ·       4 ms
+gros réseau · MCTS adaptatif ≤160  coup de Stockfish  34.4 %  ·  positions critiques  73.2 %  ·   131.0 sims  ·     214 ms
+cascade (seuil 0.35) · adaptatif ≤160 coup de Stockfish  35.4 %  ·  positions critiques  78.6 %  ·   132.4 sims  ·     277 ms
+   -> gros réseau appelé sur 64 % des positions évaluées (61597 positions)
+cascade (seuil 0.2) · adaptatif ≤160 coup de Stockfish  34.2 %  ·  positions critiques  80.4 %  ·   133.5 sims  ·     200 ms
+   -> gros réseau appelé sur 29 % des positions évaluées (28018 positions)
+cascade (seuil 0.1) · adaptatif ≤160 coup de Stockfish  32.6 %  ·  positions critiques  71.4 %  ·   134.5 sims  ·     113 ms
+   -> gros réseau appelé sur 2 % des positions évaluées (1699 positions)
+   (gros réseau seul : 95285 positions évaluées)

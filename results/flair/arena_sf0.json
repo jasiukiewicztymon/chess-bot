@@ -1,0 +1,14 @@
+{
+  "opponent": "skill:0",
+  "games": 10,
+  "sims": 200,
+  "adaptive": true,
+  "wins": 2,
+  "draws": 2,
+  "losses": 6,
+  "score": 0.3,
+  "elo_diff": -147,
+  "avg_sims_per_move": 166.22281150748893,
+  "avg_ms_per_move": 278.98165290173574,
+  "strong_share": 0.327811484536551
+}

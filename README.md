@@ -1,0 +1,122 @@
+# chess-bot — Flair et kev-chess
+
+Peut-on faire jouer aux échecs un **modèle décisionnel** comme [Kev](https://github.com/jaredpalmer/kev)
+(un Qwen qui choisit parmi des options en un seul passage, sans générer de texte) ? Et peut-on
+battre la recette d'AlphaZero en efficacité, à petite échelle, avec un Mac et quelques dollars de GPU ?
+
+Ce dépôt contient le moteur **Flair**, le modèle **kev-chess-0.8b**, toutes les données,
+les mesures et les tests. Le récit complet, avec les erreurs, est dans [docs/JOURNAL.md](docs/JOURNAL.md).
+Les chiffres sont dans [RESULTS.md](RESULTS.md).
+
+## En bref
+
+- **Kev apprend vraiment les échecs, sans rien oublier.** Après 10 000 positions (55 min de H100),
+  il passe de 10 % à 18 % de coups de Stockfish trouvés, et de 24 % à 53 % pour juger qui est mieux.
+  Il garde exactement son score sur ses tâches d'origine.
+- **Mais un petit réseau spécialisé de 0,27 M paramètres fait mieux sur le choix du coup** (~30 %).
+  Le meilleur rôle pour Kev est donc celui de juge de la position, pas celui de joueur.
+- **Deux idées pour économiser du calcul fonctionnent.**
+  - La recherche adaptative économise 15 % des simulations à précision égale.
+  - La cascade (brouillon rapide, puis vérificateur seulement quand le brouillon hésite)
+    atteint la précision du gros modèle en l'appelant 3,4× moins.
+- **Une idée ne marche pas encore à cette échelle : les têtes auxiliaires façon KataGo.**
+  Ce sont les données qui limitent, pas le modèle.
+
+## Architecture
+
+```
+                 position
+                    │
+          ┌─────────▼─────────┐
+          │  brouillon         │  petit réseau (0,27 M), ~1 ms
+          │  policy · value ·  │  + tête « critique ? » + tête « roi en danger ? »
+          │  critique · roi    │
+          └─────────┬─────────┘
+       calme et sûr │ critique ou hésitant (cascade)
+          ┌─────────┴───────────────┐
+          ▼                         ▼
+    avis du brouillon        vérificateur : réseau 1,5 M ou kev-chess-0.8b
+                             (Kev : coup + évaluation + critique en UN passage)
+                                    │
+                MCTS adaptatif : lots (virtual loss) · arbre réutilisé ·
+                arrêt quand le choix est joué · budget ×2 si critique · mats en 1
+```
+
+| Fichier | Rôle |
+|---|---|
+| `flair/datagen.py` | Parties et annotations Stockfish (meilleur coup, gain/nulle/perte, « un seul coup ? ») |
+| `flair/encode.py` | Position → 18 plans 8×8 du point de vue du camp qui joue ; coup → indice (4 168) |
+| `flair/model.py` | Réseau résiduel avec SE et policy « attention » (départ × arrivée) |
+| `flair/train.py` | Entraînement : coups légaux masqués, symétrie, arrêt précoce |
+| `flair/evaluator.py` | Évaluateurs : réseau, Kev (HTTP), cascade |
+| `flair/mcts.py` | MCTS PUCT adaptatif |
+| `flair/kev_format.py` | Position ↔ requête Kev System One, export pour le fine-tuning |
+| `flair/bench.py` | Banc d'essai précision / calcul |
+| `flair/arena.py` | Parties contre Stockfish ou un joueur aléatoire, estimation d'Elo |
+
+## Contenu
+
+```
+models/flair/            flair-small.pt (0,27 M) · flair-small-noaux.pt · flair-big.pt (1,5 M)
+models/kev-chess-0.8b/   adaptateur LoRA + tête de décision pour Qwen3.5-0.8B-Base · MODEL_CARD.md
+data/                    84 000 positions annotées par Stockfish 16 · split Kev (10 000 / 500 / 500)
+results/flair/           entraînements, banc d'essai, parties (PGN)
+results/kev-chess-0.8b/  avant / après, rapports, erreurs les plus confiantes
+results/elo/             matchs de calibrage Elo
+tests/                   15 tests (pytest)
+```
+
+## Utiliser
+
+```bash
+brew install stockfish                      # ou apt install stockfish
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt pytest
+python -m pytest -q                         # 15 tests, ~3 s
+
+# jouer Flair contre Stockfish bridé
+python -m flair.arena --net models/flair/flair-small.pt --strong_net models/flair/flair-big.pt \
+  --opponent skill:0 --games 10 --sims 200
+
+# banc d'essai
+for f in data/positions_*.jsonl.gz; do gunzip -kf "$f"; done
+python -m flair.bench --data data/positions_b.jsonl --net models/flair/flair-small.pt \
+  --strong_net models/flair/flair-big.pt --n 800 --sims 160 --confidence 0.35 0.2 0.1
+```
+
+### Avec Kev
+
+Clone [Kev](https://github.com/jaredpalmer/kev) à côté de ce dépôt (`../kev`), puis :
+
+```bash
+cd ../kev && uv sync --extra serve
+uv run --extra serve python -m kev.serve --run ../chess-bot/models/kev-chess-0.8b --port 8009
+# dans un autre terminal, depuis chess-bot :
+python -m flair.arena --kev http://127.0.0.1:8009 --kev_only --opponent random --games 10      # Kev seul
+python -m flair.arena --net models/flair/flair-small.pt --kev http://127.0.0.1:8009 --sims 64  # cascade
+```
+
+### Réentraîner
+
+```bash
+bash scripts/demo.sh             # données → réseaux → banc d'essai → parties (CPU ou Mac)
+bash scripts/train_kev_modal.sh  # Kev-0.8B sur un H100 Modal (~1 h, quelques $)
+bash scripts/train_kev_mac.sh    # Kev-0.8B sur Mac Apple Silicon : possible mais ~23 h pour 4 000 positions
+bash scripts/measure_elo.sh      # matchs de calibrage
+```
+
+## Prochaines étapes
+
+1. **Plus de données :** 1 à 2 millions de positions (une nuit sur un Mac). C'est le levier principal.
+2. **Kev comme juge de la position** (value) plutôt que comme joueur : c'est sa meilleure compétence.
+3. **kev-chess sur toutes les positions** (75 600 au lieu de 10 000) : environ 4 h de H100.
+4. **Mesurer l'Elo par seconde de calcul** contre Leela Chess Zero sur la même machine.
+
+## Crédits
+
+[Kev](https://github.com/jaredpalmer/kev) (Jared Palmer, Apache-2.0) · Qwen3.5-0.8B-Base
+(Alibaba Cloud, Apache-2.0) · [Stockfish](https://stockfishchess.org) pour les annotations ·
+[python-chess](https://python-chess.readthedocs.io). Idées reprises d'AlphaZero, de Leela Chess Zero
+(policy « attention ») et de KataGo (têtes auxiliaires).
+
+Licence : Apache-2.0.

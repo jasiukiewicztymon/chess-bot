@@ -1,0 +1,134 @@
+# Journal de bord
+
+Ce qu'on a essayé, ce qu'on a mesuré, ce qu'on en a appris. Les chiffres viennent des
+fichiers de `results/` ; rien n'est arrondi à notre avantage.
+
+---
+
+## 14 décembre 2026 — la question de départ
+
+**Idée.** Kev est un « modèle décisionnel » construit sur Qwen : on lui donne un état
+et des options, il renvoie une probabilité par option en un seul passage, sans générer
+de texte. Si on lui donne une position d'échecs et les coups légaux comme options,
+peut-il jouer très bien ?
+
+**Ce qu'on savait déjà.**
+- Les modèles de langage sont faibles aux échecs : sur ChessBench, le meilleur modèle
+  évalué en juillet 2026 était autour de 1150 Elo.
+- Kev lui-même est « au plancher » sur la tâche `chessbench` de son propre benchmark.
+- Connaître les règles donne les coups *légaux*, pas les *bons*. Ce qui fait le niveau,
+  ce sont les données d'entraînement et la recherche (le calcul de variantes).
+
+**Le plan retenu.**
+1. Apprendre de Stockfish (des millions de positions annotées gratuitement) plutôt que
+   repartir de zéro comme AlphaZero.
+2. Une recherche MCTS façon AlphaZero, guidée par une « intuition » (policy) et un juge
+   (value).
+3. Trois idées pour faire mieux à petite échelle :
+   - **têtes auxiliaires** (« tactique ? », « roi en danger ? ») pendant l'entraînement,
+     comme KataGo ;
+   - **brouillon + vérificateur** : un petit réseau rapide partout, le gros modèle (Kev)
+     seulement quand le petit hésite ;
+   - **recherche adaptative** : s'arrêter dès que le choix ne peut plus changer.
+
+---
+
+## Étape 1 — données et petits réseaux (CPU, 2 cœurs, sans GPU)
+
+**Données.** 84 000 positions jouées et annotées par Stockfish 16 (24 000 à 20 000 nœuds,
+60 000 à 6 000 nœuds). Parties tirées parmi les 4 meilleurs coups de Stockfish après
+une ouverture aléatoire, pour la variété.
+
+**Premier essai raté : sur-apprentissage.** Avec 24 000 positions, le petit réseau
+mémorisait dès la 3e époque : la perte d'entraînement s'effondrait (4,3 → 0,5) pendant
+que la précision en validation reculait (24 % → 20 %). Corrections : 3,5× plus de
+données, symétrie gauche-droite (quand il n'y a plus de roque), dropout sur la value,
+arrêt précoce.
+
+**Résultats (8 400 positions de validation, issues d'autres parties) :**
+
+| Réseau | Paramètres | Coup de Stockfish trouvé, sans recherche |
+|---|---|---|
+| petit 4×48 | 0,27 M | 29,9 % |
+| petit 4×48 sans têtes auxiliaires | 0,27 M | 30,5 % |
+| gros 8×96 | 1,48 M | 30,3 % |
+
+**Découverte 1 : à cette échelle, les données limitent, pas le modèle.** Un réseau 5×
+plus gros ne fait pas mieux. **Découverte 2 : les têtes auxiliaires n'aident pas (encore).**
+L'écart de 0,6 point est dans le bruit. Elles restent utiles pour autre chose : la tête
+« tactique » sert de signal « position critique » à la cascade.
+
+---
+
+## Étape 2 — recherche adaptative et cascade
+
+Banc d'essai sur 800 positions jamais vues, budget de 160 simulations
+(`results/flair/bench.log`) :
+
+| Mode | Coup de Stockfish | Simulations | Évaluations par le gros modèle |
+|---|---|---|---|
+| petit · sans recherche | 30,0 % | 0 | — |
+| petit · MCTS fixe | 32,5 % | 158 | — |
+| petit · MCTS adaptatif | 32,5 % | **135** | — |
+| gros · MCTS adaptatif | 34,4 % | 131 | 95 285 |
+| cascade, seuil 0,35 | 35,4 % | 132 | 61 597 (−35 %) |
+| **cascade, seuil 0,2** | **34,2 %** | 134 | **28 018 (−71 %)** |
+| cascade, seuil 0,1 | 32,6 % | 135 | 1 699 (−98 %) |
+
+**Découverte 3 : la recherche adaptative économise 15 % du calcul sans rien perdre.**
+**Découverte 4 : la cascade marche.** Avec le seuil 0,2, même précision que le gros
+modèle seul en l'appelant 3,4× moins. Incertitude sur 800 positions : environ ±1,7 point.
+
+**Parties** (`results/flair/`) :
+- petit réseau sans recherche contre un joueur aléatoire : 4 victoires, 2 nulles ;
+- cascade + MCTS (200 sims) contre Stockfish « Skill Level 0 » (0,05 s/coup) :
+  2 victoires par mat, 2 nulles, 6 défaites.
+
+---
+
+## Étape 3 — entraîner Kev
+
+**Sur le Mac (M4, 16 Go).** Ça tourne (`device=mps`, 3,3 Go de mémoire au pic), mais à
+~165 s par pas de 8 exemples : 23 h pour 4 000 positions. Cause : les noyaux optimisés
+du réseau de Qwen3.5 (`flash-linear-attention`, `causal_conv1d`) n'existent que pour les
+GPU Nvidia ; sur Mac, PyTorch prend la version de référence, très lente.
+
+**Sur un H100 loué (Modal).** Même script que le dépôt Kev (`skills/kev-finetune`).
+10 000 positions + 2 000 exemples d'origine de Kev (pour qu'il n'oublie rien),
+1 500 pas, 55 minutes, environ 0,19 s par exemple : **~90× plus rapide que le Mac**.
+
+Piège rencontré : le client Modal figé par Kev (1.5.5) refuse le format d'image
+`2026.10` des comptes Modal récents. Solution : `MODAL_IMAGE_BUILDER_VERSION=2025.06`.
+
+**Résultats sur 500 positions jamais vues** (`results/kev-chess-0.8b/result.json`) :
+
+| Question | Kev-0.8B d'origine | Kev-0.8B entraîné |
+|---|---|---|
+| Trouve le coup de Stockfish | 10,2 % | **18,4 %** |
+| Dit qui est mieux (5 niveaux) | 23,6 % | **53,4 %** |
+| Repère une position critique | 91,6 % | **94,6 %** |
+| Précision globale | 41,8 % | **55,5 %** (+13,7, IC 95 % [+11,2 ; +15,9]) |
+| Tâches d'origine de Kev (non-oubli) | 81,3 % | **81,3 %** |
+
+**Découverte 5 : Kev apprend vraiment les échecs, et sans rien oublier.**
+**Découverte 6 : son point fort est l'évaluation, pas le choix du coup.** Sur le coup,
+avec 10 000 positions, il reste derrière le petit réseau spécialisé (18 % contre 30 %).
+Le 94,6 % sur les positions critiques flatte : ~8 % des positions le sont, donc
+« jamais critique » ferait déjà 92 % ; mais ses probabilités y sont devenues bien plus
+fiables (Brier 0,30 → 0,10).
+
+---
+
+## Étape 4 — un bug trouvé par les tests
+
+En écrivant les tests, le petit réseau seul (200 simulations) a raté le coup du berger,
+un mat en 1 : son intuition donnait trop peu de poids au bon coup pour que la recherche
+l'explore. Correction : la recherche teste maintenant explicitement les mats en 1 (en ne
+regardant que les coups qui donnent échec, c'est rapide). Le banc d'essai et les parties
+ci-dessus ont été mesurés **avant** cette correction.
+
+---
+
+## Étape 5 — l'Elo
+
+Voir [RESULTS.md](../RESULTS.md#elo).

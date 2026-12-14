@@ -1,0 +1,165 @@
+"""Tests de Flair. Lancer avec :  python -m pytest -q"""
+import json
+import random
+from pathlib import Path
+
+import chess
+import numpy as np
+import pytest
+
+from flair.encode import N_POLICY, board_planes, legal_moves_and_indices, mirror_files_index, move_index
+from flair.evaluator import CascadeEvaluator, Eval, NetEvaluator
+from flair.kev_format import EVAL_LEVELS, build_request, row_to_record, white_level
+from flair.mcts import MCTS
+
+ROOT = Path(__file__).resolve().parents[1]
+SMALL = ROOT / "models/flair/flair-small.pt"
+BIG = ROOT / "models/flair/flair-big.pt"
+
+
+def random_boards(n=300, seed=0):
+    rng = random.Random(seed)
+    for _ in range(n):
+        b = chess.Board()
+        for _ in range(rng.randint(0, 80)):
+            moves = list(b.legal_moves)
+            if not moves:
+                break
+            b.push(rng.choice(moves))
+        yield b
+
+
+# ---------- encodage ----------
+
+def test_move_indices_are_unique_and_in_range():
+    for b in random_boards():
+        _, idx = legal_moves_and_indices(b)
+        assert len(set(idx.tolist())) == len(idx), b.fen()
+        assert idx.min(initial=0) >= 0 and idx.max(initial=0) < N_POLICY
+
+
+def test_underpromotions_are_distinct():
+    b = chess.Board("1n6/2P5/8/8/8/8/8/k6K w - - 0 1")  # pion c7 : avance ou prend en b8, 4 promotions chacune
+    _, idx = legal_moves_and_indices(b)
+    assert len(set(idx.tolist())) == len(idx)
+
+
+def test_mirror_index_matches_mirrored_move():
+    for b in random_boards(200, seed=1):
+        flip = b.turn == chess.BLACK
+        for m in b.legal_moves:
+            mm = chess.Move(chess.square(7 - chess.square_file(m.from_square), chess.square_rank(m.from_square)),
+                            chess.square(7 - chess.square_file(m.to_square), chess.square_rank(m.to_square)), m.promotion)
+            assert mirror_files_index(np.array([move_index(m, flip)]))[0] == move_index(mm, flip)
+
+
+def test_planes_are_side_to_move_relative():
+    white = chess.Board("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1")
+    black = chess.Board("4k3/4p3/8/8/8/8/8/4K3 b - - 0 1")  # même position, couleurs inversées
+    assert np.array_equal(board_planes(white), board_planes(black))
+
+
+# ---------- format Kev ----------
+
+def test_kev_request_options_are_all_legal_moves():
+    for b in random_boards(50, seed=2):
+        if b.is_game_over():
+            continue
+        req, san_to_move = build_request(b)
+        assert set(req["questions"]["move"]["criteria"]) == set(san_to_move)
+        assert set(san_to_move.values()) == set(b.legal_moves)
+        assert req["questions"]["evaluation"]["criteria"] == EVAL_LEVELS
+
+
+def test_kev_records_have_valid_labels():
+    path = ROOT / "data/kev-modal/development.jsonl.gz"
+    import gzip
+    with gzip.open(path, "rt") as f:
+        for i, line in enumerate(f):
+            if i == 200:
+                break
+            q = json.loads(line)["questions"]
+            assert q["move"]["label"] in q["move"]["criteria"]
+            assert 0 <= q["evaluation"]["label"] < len(EVAL_LEVELS)
+            assert isinstance(q["critical"]["label"], bool)
+
+
+def test_white_level_flips_for_black():
+    row = {"wdl": [0.9, 0.1, 0.0]}
+    assert white_level(row, chess.Board()) == 4
+    assert white_level(row, chess.Board("4k3/8/8/8/8/8/8/4K3 b - - 0 1")) == 0
+
+
+def test_row_to_record_replays_history():
+    b = chess.Board()
+    moves = ["e2e4", "e7e5", "g1f3", "b8c6"]
+    for m in moves:
+        b.push_uci(m)
+    rec = row_to_record({"fen": b.fen(), "history": moves, "best": "f1b5", "wdl": [0.2, 0.7, 0.1], "only_move": 0})
+    assert rec["questions"]["move"]["label"] == "Bb5"
+    assert rec["state"]["recent_moves"].startswith("1. e4")
+
+
+# ---------- recherche ----------
+
+@pytest.fixture(scope="module")
+def small():
+    return NetEvaluator(str(SMALL))
+
+
+@pytest.mark.parametrize("fen,best", [
+    ("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", "d1d8"),                                  # mat du couloir
+    ("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "h5f7"),    # coup du berger
+])
+def test_mcts_finds_mate_in_one(small, fen, best):
+    assert MCTS(small).search(chess.Board(fen), max_sims=200).move.uci() == best
+
+
+def test_mcts_refuses_finished_game(small):
+    mated = chess.Board("rnb1kbnr/pppp1ppp/8/4p3/5PPq/8/PPPPP2P/RNBQKBNR w KQkq - 1 3")
+    with pytest.raises(ValueError):
+        MCTS(small).search(mated)
+
+
+def test_evaluator_handles_checkmate(small):
+    mated = chess.Board("rnb1kbnr/pppp1ppp/8/4p3/5PPq/8/PPPPP2P/RNBQKBNR w KQkq - 1 3")
+    e = small.evaluate([mated])[0]
+    assert e.moves == [] and e.value == -1.0
+
+
+def test_adaptive_search_never_uses_more_than_fixed_budget_in_calm_positions(small):
+    b = chess.Board()
+    r = MCTS(small).search(b, max_sims=128, adaptive=True)
+    assert r.sims <= 128 * (2 if r.critical > 0.5 else 1)
+
+
+def test_tree_reuse_keeps_visits(small):
+    b = chess.Board()
+    m = MCTS(small)
+    r = m.search(b, max_sims=64, adaptive=False)
+    child_visits = m.root.children[r.move].N
+    b.push(r.move)
+    m.advance(r.move, b)
+    assert m.root.N == child_visits > 0
+
+
+# ---------- cascade ----------
+
+class Counting:
+    def __init__(self, inner):
+        self.inner, self.calls = inner, 0
+
+    def evaluate(self, boards):
+        self.calls += len(boards)
+        return self.inner.evaluate(boards)
+
+
+def test_cascade_only_escalates_uncertain_positions(small):
+    strong = Counting(NetEvaluator(str(BIG)))
+    cascade = CascadeEvaluator(small, strong, critical_threshold=2.0, confidence_threshold=0.0)  # jamais d'escalade
+    cascade.evaluate(list(random_boards(20, seed=3)))
+    assert strong.calls == 0
+    cascade = CascadeEvaluator(small, strong, critical_threshold=-1.0)  # toujours
+    boards = [b for b in random_boards(20, seed=4) if not b.is_game_over()]
+    cascade.evaluate(boards)
+    assert strong.calls == len(boards)

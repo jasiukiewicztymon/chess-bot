@@ -1,0 +1,13 @@
+{
+  "opponent": "random",
+  "games": 6,
+  "sims": 0,
+  "adaptive": true,
+  "wins": 4,
+  "draws": 2,
+  "losses": 0,
+  "score": 0.8333333333333334,
+  "elo_diff": 280,
+  "avg_sims_per_move": 0.0,
+  "avg_ms_per_move": 1.795659731600961
+}

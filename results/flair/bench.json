@@ -1,0 +1,67 @@
+[
+  {
+    "mode": "petit r\u00e9seau \u00b7 flair seul",
+    "accuracy": 0.3,
+    "accuracy_critical": 0.6785714285714286,
+    "avg_sims": 0.0,
+    "ms_per_position": 1.5605672387493996
+  },
+  {
+    "mode": "petit r\u00e9seau \u00b7 MCTS fixe 160",
+    "accuracy": 0.325,
+    "accuracy_critical": 0.7142857142857143,
+    "avg_sims": 157.8,
+    "ms_per_position": 114.78067101375018
+  },
+  {
+    "mode": "petit r\u00e9seau \u00b7 MCTS adaptatif \u2264160",
+    "accuracy": 0.325,
+    "accuracy_critical": 0.7142857142857143,
+    "avg_sims": 134.86,
+    "ms_per_position": 98.82789277250028
+  },
+  {
+    "mode": "gros r\u00e9seau \u00b7 flair seul",
+    "accuracy": 0.2925,
+    "accuracy_critical": 0.6428571428571429,
+    "avg_sims": 0.0,
+    "ms_per_position": 3.6953986187495502
+  },
+  {
+    "mode": "gros r\u00e9seau \u00b7 MCTS adaptatif \u2264160",
+    "accuracy": 0.34375,
+    "accuracy_critical": 0.7321428571428571,
+    "avg_sims": 131.03,
+    "ms_per_position": 214.07360335500016
+  },
+  {
+    "mode": "cascade (seuil 0.35) \u00b7 adaptatif \u2264160",
+    "accuracy": 0.35375,
+    "accuracy_critical": 0.7857142857142857,
+    "avg_sims": 132.45,
+    "ms_per_position": 276.85390347000066,
+    "strong_share": 0.6389186829041413,
+    "strong_positions": 61597,
+    "confidence_threshold": 0.35
+  },
+  {
+    "mode": "cascade (seuil 0.2) \u00b7 adaptatif \u2264160",
+    "accuracy": 0.3425,
+    "accuracy_critical": 0.8035714285714286,
+    "avg_sims": 133.48,
+    "ms_per_position": 200.2087767825003,
+    "strong_share": 0.28791846423390666,
+    "strong_positions": 28018,
+    "confidence_threshold": 0.2
+  },
+  {
+    "mode": "cascade (seuil 0.1) \u00b7 adaptatif \u2264160",
+    "accuracy": 0.32625,
+    "accuracy_critical": 0.7142857142857143,
+    "avg_sims": 134.54,
+    "ms_per_position": 113.15906860250037,
+    "strong_share": 0.01688835749514273,
+    "strong_positions": 1699,
+    "confidence_threshold": 0.1
+  }
+]

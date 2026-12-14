@@ -1,0 +1,15 @@
+84000 positions chargées en 12s · entraînement 75600 · validation 8400 · device cpu
+Réseau 4x48 : 0.27 M paramètres
+époque  1 · train perte 3.788 · val : coup de Stockfish trouvé 25.0 % · value 0.791 · têtes aux 29.0 % · 45s
+époque  2 · train perte 3.261 · val : coup de Stockfish trouvé 27.8 % · value 0.876 · têtes aux 51.8 % · 46s
+époque  3 · train perte 3.059 · val : coup de Stockfish trouvé 28.6 % · value 1.334 · têtes aux 49.8 % · 45s
+époque  4 · train perte 2.929 · val : coup de Stockfish trouvé 29.4 % · value 0.705 · têtes aux 43.5 % · 43s
+époque  5 · train perte 2.820 · val : coup de Stockfish trouvé 30.0 % · value 0.703 · têtes aux 42.0 % · 42s
+époque  6 · train perte 2.722 · val : coup de Stockfish trouvé 29.8 % · value 0.668 · têtes aux 46.8 % · 41s
+époque  7 · train perte 2.608 · val : coup de Stockfish trouvé 30.5 % · value 0.657 · têtes aux 45.8 % · 45s
+époque  8 · train perte 2.502 · val : coup de Stockfish trouvé 29.8 % · value 0.661 · têtes aux 47.5 % · 43s
+époque  9 · train perte 2.379 · val : coup de Stockfish trouvé 30.0 % · value 0.750 · têtes aux 42.9 % · 45s
+époque 10 · train perte 2.269 · val : coup de Stockfish trouvé 29.8 % · value 0.678 · têtes aux 47.5 % · 46s
+Arrêt précoce : plus de progrès depuis 3 époques
+Meilleure époque : 7
+Sauvé : runs/small_noaux.pt

@@ -1,0 +1,24 @@
+partie 1/10 : -  · score 0 % · 164 sims/coup · 273 ms/coup
+partie 2/10 : +  · score 50 % · 155 sims/coup · 242 ms/coup
+partie 3/10 : =  · score 50 % · 181 sims/coup · 269 ms/coup
+partie 4/10 : -  · score 38 % · 164 sims/coup · 281 ms/coup
+partie 5/10 : =  · score 40 % · 174 sims/coup · 307 ms/coup
+partie 6/10 : -  · score 33 % · 172 sims/coup · 278 ms/coup
+partie 7/10 : -  · score 29 % · 156 sims/coup · 244 ms/coup
+partie 8/10 : +  · score 38 % · 172 sims/coup · 323 ms/coup
+partie 9/10 : -  · score 33 % · 180 sims/coup · 327 ms/coup
+partie 10/10 : -  · score 30 % · 144 sims/coup · 246 ms/coup
+{
+  "opponent": "skill:0",
+  "games": 10,
+  "sims": 200,
+  "adaptive": true,
+  "wins": 2,
+  "draws": 2,
+  "losses": 6,
+  "score": 0.3,
+  "elo_diff": -147,
+  "avg_sims_per_move": 166.22281150748893,
+  "avg_ms_per_move": 278.98165290173574,
+  "strong_share": 0.327811484536551
+}

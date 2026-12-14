@@ -1,0 +1,15 @@
+84000 positions chargées en 11s · entraînement 75600 · validation 8400 · device cpu
+Réseau 8x96 : 1.48 M paramètres
+époque  1 · train perte 3.906 · val : coup de Stockfish trouvé 25.6 % · value 0.882 · têtes aux 87.2 % · 188s
+époque  2 · train perte 3.372 · val : coup de Stockfish trouvé 28.3 % · value 1.113 · têtes aux 87.9 % · 190s
+époque  3 · train perte 3.154 · val : coup de Stockfish trouvé 29.8 % · value 0.677 · têtes aux 89.1 % · 196s
+époque  4 · train perte 2.994 · val : coup de Stockfish trouvé 30.2 % · value 0.752 · têtes aux 89.7 % · 196s
+époque  5 · train perte 2.854 · val : coup de Stockfish trouvé 30.2 % · value 0.692 · têtes aux 90.1 % · 209s
+époque  6 · train perte 2.704 · val : coup de Stockfish trouvé 29.6 % · value 0.734 · têtes aux 90.2 % · 209s
+époque  7 · train perte 2.533 · val : coup de Stockfish trouvé 30.3 % · value 0.662 · têtes aux 90.6 % · 204s
+époque  8 · train perte 2.329 · val : coup de Stockfish trouvé 30.0 % · value 0.743 · têtes aux 90.9 % · 200s
+époque  9 · train perte 2.091 · val : coup de Stockfish trouvé 29.6 % · value 1.014 · têtes aux 91.1 % · 203s
+époque 10 · train perte 1.821 · val : coup de Stockfish trouvé 29.3 % · value 0.710 · têtes aux 91.2 % · 207s
+Arrêt précoce : plus de progrès depuis 3 époques
+Meilleure époque : 7
+Sauvé : runs/big.pt

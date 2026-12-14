@@ -1,0 +1,54 @@
+{
+  "name": "chess-08b-v2",
+  "init_from": "jaredpalmer/kev-0.8b",
+  "init_resolved": "/__modal/volumes/vo-3QhUQauCcvdu9xmAYTFA7H/hub/models--jaredpalmer--kev-0.8b/snapshots/bf75a6a8848ea6960ff2ed108d9ed44c2941174f",
+  "base": "Qwen/Qwen3.5-0.8B-Base",
+  "base_revision": "dc7cdfe2ee4154fa7e30f5b51ca41bfa40174e68",
+  "config": {
+    "lr": 2e-05,
+    "batch": 4,
+    "accum": 2,
+    "checkpointing": 1,
+    "epochs": 1,
+    "seed": 0,
+    "replay": 2000,
+    "p_none_pair": 0.25
+  },
+  "data": {
+    "train": {
+      "records": 10000,
+      "over_limit": 0,
+      "over_limit_ids": [],
+      "state_tokens": {
+        "median": 216,
+        "max": 236,
+        "limit": 384
+      },
+      "questions_per_record": 3.0
+    },
+    "calibration": {
+      "records": 500,
+      "over_limit": 0,
+      "over_limit_ids": [],
+      "state_tokens": {
+        "median": 214,
+        "max": 233,
+        "limit": 384
+      },
+      "questions_per_record": 3.0
+    },
+    "development": {
+      "records": 500,
+      "over_limit": 0,
+      "over_limit_ids": [],
+      "state_tokens": {
+        "median": 214,
+        "max": 234,
+        "limit": 384
+      },
+      "questions_per_record": 3.0
+    }
+  },
+  "kev_ref": "63cb7e57b5dfb017908c10b32267e6c01f8bba97",
+  "gpu": "NVIDIA H100 80GB HBM3"
+}
