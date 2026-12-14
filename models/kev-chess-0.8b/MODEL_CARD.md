@@ -31,7 +31,12 @@ mêmes textes de questions qu'à l'entraînement.
 | Tâches d'origine de Kev (417 exemples) | 81,3 % | 81,3 % |
 
 Gain global +13,7 points, intervalle de confiance à 95 % [+11,2 ; +15,9]. Température
-calibrée : 1,11. Détails : `results/kev-chess-0.8b/`. Elo : [RESULTS.md](../../RESULTS.md#elo).
+calibrée : 1,11. Détails : `results/kev-chess-0.8b/`.
+
+**Elo, joué seul** (un appel par coup, sans recherche, MacBook Air M4) : 10 victoires sur 10 contre
+un joueur aléatoire ; 0 victoire, 2 nulles, 8 défaites contre Stockfish 19 limité à `UCI_Elo 1320`.
+Soit **environ 940 Elo** sur l'échelle de Stockfish, avec une large incertitude (10 parties).
+Voir [RESULTS.md](../../RESULTS.md#elo).
 
 ## Entraînement
 

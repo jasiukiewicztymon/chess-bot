@@ -1,0 +1,15 @@
+{
+  "player": "flair",
+  "opponent": "elo:1320",
+  "games": 10,
+  "sims": 200,
+  "adaptive": true,
+  "wins": 5,
+  "draws": 0,
+  "losses": 5,
+  "score": 0.5,
+  "elo_diff": 0,
+  "avg_sims_per_move": 169.34145862074433,
+  "avg_ms_per_move": 145.20057851423852,
+  "strong_share": 0.3163070199399071
+}

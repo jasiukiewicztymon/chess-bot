@@ -1,0 +1,139 @@
+==> 22:41:18 Début
+==> Installation de Stockfish
+==> Downloading Homebrew API data
+✔︎ JSON API packages.arm64_tahoe.jws.json
+==> Downloading bottle manifests
+✔︎ Bottle Manifest stockfish (19)
+==> Fetching downloads for: stockfish
+✔︎ Bottle stockfish (19)
+==> Pouring stockfish--19.arm64_tahoe.bottle.1.tar.gz
+🍺  /opt/homebrew/Cellar/stockfish/19: 7 files, 99.8MB
+Stockfish : /opt/homebrew/bin/stockfish
+==> Démarrage du serveur Kev (modèle entraîné aux échecs)
+Serveur Kev prêt
+==> Kev seul (un appel par coup, aucune recherche)
+Installed 1 package in 5ms
+partie 1/10 : +  · score 100 % · 0 sims/coup · 1858 ms/coup
+partie 2/10 : +  · score 100 % · 0 sims/coup · 1666 ms/coup
+partie 3/10 : +  · score 100 % · 0 sims/coup · 1642 ms/coup
+partie 4/10 : +  · score 100 % · 0 sims/coup · 1695 ms/coup
+partie 5/10 : +  · score 100 % · 0 sims/coup · 1644 ms/coup
+partie 6/10 : +  · score 100 % · 0 sims/coup · 2085 ms/coup
+partie 7/10 : +  · score 100 % · 0 sims/coup · 1646 ms/coup
+partie 8/10 : +  · score 100 % · 0 sims/coup · 1558 ms/coup
+partie 9/10 : +  · score 100 % · 0 sims/coup · 1769 ms/coup
+partie 10/10 : +  · score 100 % · 0 sims/coup · 1928 ms/coup
+{
+  "player": "kev",
+  "opponent": "random",
+  "games": 10,
+  "sims": 0,
+  "adaptive": true,
+  "wins": 10,
+  "draws": 0,
+  "losses": 0,
+  "score": 1.0,
+  "elo_diff": 798,
+  "avg_sims_per_move": 0.0,
+  "avg_ms_per_move": 1749.114670870846
+}
+partie 1/10 : -  · score 0 % · 0 sims/coup · 1240 ms/coup
+partie 2/10 : -  · score 0 % · 0 sims/coup · 1126 ms/coup
+partie 3/10 : =  · score 17 % · 0 sims/coup · 909 ms/coup
+partie 4/10 : -  · score 12 % · 0 sims/coup · 1292 ms/coup
+partie 5/10 : =  · score 20 % · 0 sims/coup · 824 ms/coup
+partie 6/10 : -  · score 17 % · 0 sims/coup · 1068 ms/coup
+partie 7/10 : -  · score 14 % · 0 sims/coup · 1307 ms/coup
+partie 8/10 : -  · score 12 % · 0 sims/coup · 1075 ms/coup
+partie 9/10 : -  · score 11 % · 0 sims/coup · 768 ms/coup
+partie 10/10 : -  · score 10 % · 0 sims/coup · 978 ms/coup
+{
+  "player": "kev",
+  "opponent": "skill:0",
+  "games": 10,
+  "sims": 0,
+  "adaptive": true,
+  "wins": 0,
+  "draws": 2,
+  "losses": 8,
+  "score": 0.1,
+  "elo_diff": -382,
+  "avg_sims_per_move": 0.0,
+  "avg_ms_per_move": 1058.6802512594702
+}
+partie 1/10 : =  · score 50 % · 0 sims/coup · 888 ms/coup
+partie 2/10 : =  · score 50 % · 0 sims/coup · 734 ms/coup
+partie 3/10 : -  · score 33 % · 0 sims/coup · 1193 ms/coup
+partie 4/10 : -  · score 25 % · 0 sims/coup · 993 ms/coup
+partie 5/10 : -  · score 20 % · 0 sims/coup · 918 ms/coup
+partie 6/10 : -  · score 17 % · 0 sims/coup · 937 ms/coup
+partie 7/10 : -  · score 14 % · 0 sims/coup · 823 ms/coup
+partie 8/10 : -  · score 12 % · 0 sims/coup · 978 ms/coup
+partie 9/10 : -  · score 11 % · 0 sims/coup · 955 ms/coup
+partie 10/10 : -  · score 10 % · 0 sims/coup · 997 ms/coup
+{
+  "player": "kev",
+  "opponent": "elo:1320",
+  "games": 10,
+  "sims": 0,
+  "adaptive": true,
+  "wins": 0,
+  "draws": 2,
+  "losses": 8,
+  "score": 0.1,
+  "elo_diff": -382,
+  "avg_sims_per_move": 0.0,
+  "avg_ms_per_move": 941.5896941964996
+}
+==> Flair sans Kev (petit réseau + gros réseau + MCTS adaptatif)
+partie 1/10 : +  · score 100 % · 156 sims/coup · 124 ms/coup
+partie 2/10 : +  · score 100 % · 172 sims/coup · 140 ms/coup
+partie 3/10 : =  · score 83 % · 165 sims/coup · 140 ms/coup
+partie 4/10 : -  · score 62 % · 162 sims/coup · 120 ms/coup
+partie 5/10 : -  · score 50 % · 168 sims/coup · 140 ms/coup
+partie 6/10 : +  · score 58 % · 175 sims/coup · 161 ms/coup
+partie 7/10 : -  · score 50 % · 170 sims/coup · 158 ms/coup
+partie 8/10 : +  · score 56 % · 171 sims/coup · 157 ms/coup
+partie 9/10 : +  · score 61 % · 168 sims/coup · 126 ms/coup
+partie 10/10 : +  · score 65 % · 181 sims/coup · 143 ms/coup
+{
+  "player": "flair",
+  "opponent": "skill:0",
+  "games": 10,
+  "sims": 200,
+  "adaptive": true,
+  "wins": 6,
+  "draws": 1,
+  "losses": 3,
+  "score": 0.65,
+  "elo_diff": 108,
+  "avg_sims_per_move": 168.78438087550148,
+  "avg_ms_per_move": 140.8615656842888,
+  "strong_share": 0.3008974906892973
+}
+partie 1/10 : -  · score 0 % · 164 sims/coup · 160 ms/coup
+partie 2/10 : +  · score 50 % · 172 sims/coup · 168 ms/coup
+partie 3/10 : -  · score 33 % · 157 sims/coup · 140 ms/coup
+partie 4/10 : +  · score 50 % · 180 sims/coup · 145 ms/coup
+partie 5/10 : -  · score 40 % · 174 sims/coup · 143 ms/coup
+partie 6/10 : -  · score 33 % · 182 sims/coup · 161 ms/coup
+partie 7/10 : +  · score 43 % · 176 sims/coup · 145 ms/coup
+partie 8/10 : +  · score 50 % · 166 sims/coup · 158 ms/coup
+partie 9/10 : +  · score 56 % · 172 sims/coup · 116 ms/coup
+partie 10/10 : -  · score 50 % · 151 sims/coup · 115 ms/coup
+{
+  "player": "flair",
+  "opponent": "elo:1320",
+  "games": 10,
+  "sims": 200,
+  "adaptive": true,
+  "wins": 5,
+  "draws": 0,
+  "losses": 5,
+  "score": 0.5,
+  "elo_diff": 0,
+  "avg_sims_per_move": 169.34145862074433,
+  "avg_ms_per_move": 145.20057851423852,
+  "strong_share": 0.3163070199399071
+}
+==> Flair + Kev en vérificateur

@@ -1,0 +1,14 @@
+{
+  "player": "kev",
+  "opponent": "random",
+  "games": 10,
+  "sims": 0,
+  "adaptive": true,
+  "wins": 10,
+  "draws": 0,
+  "losses": 0,
+  "score": 1.0,
+  "elo_diff": 798,
+  "avg_sims_per_move": 0.0,
+  "avg_ms_per_move": 1749.114670870846
+}

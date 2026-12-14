@@ -61,4 +61,33 @@ Gain +13,7 points, IC 95 % [+11,2 ; +15,9]. Les 60 erreurs les plus confiantes s
 <a id="elo"></a>
 ## 5. Elo
 
-Mesure en cours (matchs de calibrage sur Mac M4, Stockfish 19). Résultats bientôt dans `results/elo/`.
+Matchs joués sur un MacBook Air M4 (16 Go), contre **Stockfish 19**, 0,1 s par coup pour Stockfish.
+Kev est servi en local (~1,8 s par coup, un seul appel, aucune recherche). Flair joue avec
+`flair-small` + `flair-big` en cascade et 200 simulations adaptatives (~0,14 s par coup).
+Fichiers : `results/elo/` (JSON + PGN, toutes les parties finissent par un mat, un pat ou une répétition).
+
+| Joueur | Adversaire | V / N / D | Score | Écart Elo (IC 95 %) |
+|---|---|---|---|---|
+| kev-chess-0.8b seul | aléatoire | 10 / 0 / 0 | 100 % | — |
+| kev-chess-0.8b seul | Stockfish Skill 0 | 0 / 2 / 8 | 10 % | −382 (−920 ; −216) |
+| kev-chess-0.8b seul | Stockfish `UCI_Elo 1320` | 0 / 2 / 8 | 10 % | −382 (−920 ; −216) |
+| Flair (sans Kev) | Stockfish Skill 0 | 6 / 1 / 3 | 65 % | +108 (−92 ; +446) |
+| **Flair (sans Kev)** | **Stockfish `UCI_Elo 1320`** | **5 / 0 / 5** | **50 %** | **0 (−252 ; +252)** |
+
+### Estimation
+
+Le seul adversaire calibré est Stockfish limité à `UCI_Elo 1320`, son réglage le plus faible.
+
+- **Flair : environ 1320 Elo**, avec un intervalle de confiance d'environ 1070 à 1570.
+- **kev-chess-0.8b joué seul : environ 940 Elo**, avec un intervalle très large (de ~400 à ~1100).
+  Il bat systématiquement un joueur aléatoire et ne gagne aucune partie contre Stockfish bridé.
+
+Précautions :
+- 10 parties par match, d'où des intervalles de ±250 Elo.
+- L'échelle `UCI_Elo` de Stockfish est calibrée sur des parties entre moteurs à une autre cadence.
+  Ce n'est pas l'Elo chess.com, et la conversion entre les deux n'est pas établie.
+- Skill 0 et le joueur aléatoire ne sont pas calibrés en Elo : ils servent de repères.
+- Ces parties ont été jouées avec le code d'avant la détection des mats en 1.
+
+Le match « Flair + Kev en vérificateur » est trop lent sur Mac (Kev ~1,8 s par appel, appelé
+dans ~30 % des positions) pour donner un résultat ce soir. Il sera ajouté s'il se termine.

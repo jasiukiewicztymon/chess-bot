@@ -131,4 +131,15 @@ ci-dessus ont été mesurés **avant** cette correction.
 
 ## Étape 5 — l'Elo
 
-Voir [RESULTS.md](../RESULTS.md#elo).
+Matchs sur le Mac contre Stockfish 19, 10 parties chacun (détails dans [RESULTS.md](../RESULTS.md#elo)).
+
+| Joueur | Contre Stockfish `UCI_Elo 1320` | Estimation |
+|---|---|---|
+| kev-chess-0.8b seul | 0 V · 2 N · 8 D | ~940 Elo (large incertitude) |
+| Flair (petits réseaux + MCTS, sans Kev) | 5 V · 0 N · 5 D | ~1320 Elo (±250) |
+
+**Découverte 7 : Flair, avec ses deux réseaux de 0,27 M et 1,5 M paramètres, est environ
+400 Elo au-dessus de Kev (0,8 milliard de paramètres) joué seul.** C'est la combinaison
+« petite intuition + recherche » qui fait le niveau, pas la taille du modèle.
+Kev reste utile pour juger les positions, mais à ~1,8 s par appel sur Mac, il est trop lent
+pour servir de vérificateur pendant la recherche : le match « Flair + Kev » n'a pas pu finir.
