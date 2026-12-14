@@ -5,7 +5,7 @@ Peut-on faire jouer aux échecs un **modèle décisionnel** comme [Kev](https://
 battre la recette d'AlphaZero en efficacité, à petite échelle, avec un Mac et quelques dollars de GPU ?
 
 Ce dépôt contient le moteur **Flair**, le modèle **kev-chess-0.8b**, toutes les données,
-les mesures et les tests. Le récit complet, avec les erreurs, est dans [docs/JOURNAL.md](docs/JOURNAL.md).
+les mesures et les tests. Le récit complet, avec les erreurs, est dans [docs/JOURNAL.md](docs/JOURNAL.md). La suite est dans [docs/PLAN.md](docs/PLAN.md).
 Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref

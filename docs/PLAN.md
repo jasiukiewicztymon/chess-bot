@@ -1,0 +1,79 @@
+# Plan : de ~1300 à 2000+ Elo, pour moins de 20 $
+
+Point de départ (14 décembre 2026) : Flair ≈ 1320 Elo (échelle Stockfish, ±250), entraîné sur
+75 600 positions, recherche en Python à ~1 000 simulations par seconde. Le facteur limitant mesuré,
+ce sont les données. Kev est mis de côté pour la force de jeu (trop lent, plus faible).
+
+Règle du plan : **une seule nouveauté à la fois, mesurée contre la version précédente**, avec les
+mêmes données et le même budget de calcul. Une idée qui ne gagne rien de mesurable n'est pas gardée.
+
+## Qui calcule quoi
+
+| Travail | Où | Pourquoi | Coût |
+|---|---|---|---|
+| Annoter des positions avec Stockfish | **Modal, CPU** (64 cœurs en parallèle) | travail parfaitement parallèle ; ~0,05 $ par cœur-heure | ~3–6 $ |
+| Entraîner les réseaux | **Mac (GPU M4)**, Modal GPU seulement si trop lent | les réseaux convolutifs tournent bien sur Mac | 0–6 $ |
+| Matchs de calibrage (centaines de parties) | **Modal, CPU** en parallèle | 100 parties en même temps au lieu d'une à la fois | ~2–3 $ |
+| Développement, tests, banc d'essai | Mac / cloud | | 0 $ |
+
+Budget prévu : ~12 $ sur les 20 $ disponibles, le reste en réserve.
+
+## Phase 0 — l'outillage (indispensable avant de grossir)
+
+1. **Format de données compact.** Aujourd'hui, chaque position est stockée en 18 plans de
+   flottants (2,3 Ko) : 5 millions de positions feraient 11 Go, trop pour 16 Go de RAM.
+   Nouveau format : bitboards (~100 octets par position), lus depuis le disque (memmap).
+2. **Génération sur Modal.** `datagen` lancé sur 64 conteneurs CPU, chacun avec son Stockfish.
+3. **Arène sur Modal.** Matchs en parallèle contre une échelle de Stockfish calibrés
+   (`UCI_Elo` 1320, 1600, 1900, 2200), au moins 60 parties par point, pour un Elo à ±80 au lieu de ±250.
+4. **Recherche en lots sur le GPU du Mac**, pour évaluer 32 à 64 positions à la fois.
+
+Critère de réussite : générer 2 M positions en moins de 2 h, et mesurer un Elo à ±80.
+
+## Phase 1 — des données, beaucoup plus
+
+- 2 M positions, annotées plus profondément (25 000 nœuds au lieu de 6 000).
+- Réentraîner le petit réseau (0,27 M) et un réseau moyen (~5 M).
+- **Attendu : ~1600–1900 Elo.** C'est le gain le plus sûr du plan.
+
+## Phase 2 — les finales
+
+- **Pendant le jeu :** tables Syzygy 3-4-5 pièces (~1 Go, gratuites). Résultat exact dès qu'il
+  reste 5 pièces ou moins, et la recherche s'en sert pour viser les bonnes finales.
+- **Pendant l'entraînement :** ~500 000 positions de finales annotées par la table (résultat parfait),
+  et correction du résultat des parties d'entraînement dès qu'elles atteignent la table.
+- Mesure : taux de conversion des positions gagnantes, plus l'Elo.
+
+## Phase 3 — les ouvertures
+
+- **Pendant le jeu :** un livre d'ouvertures construit à partir de parties de maîtres
+  (les 8 à 12 premiers coups joués instantanément).
+- **Pendant l'entraînement :** des positions issues de ces parties, pour apprendre les plans
+  typiques après la sortie du livre.
+
+## Phase 4 — l'idée de l'adversaire (test A/B)
+
+- Entrée supplémentaire : cases menacées et « coup que l'adversaire jouerait s'il avait le trait ».
+- Tête auxiliaire : « quelle est la menace ? », entraînée avec Stockfish en passant le trait.
+- Deux réseaux identiques, avec et sans. On garde l'idée seulement si l'Elo progresse.
+
+## Phase 5 — spécialisation par phase de jeu (test A/B)
+
+- Un seul réseau, mais plusieurs sorties selon le matériel restant, comme le réseau NNUE de Stockfish.
+- Trois réseaux séparés seulement si une phase reste nettement plus faible.
+
+## Phase 6 — la vitesse
+
+- MCTS réécrit en Rust ou C++ quand le reste sera stable (chaque doublement de vitesse ≈ +50 à 100 Elo).
+
+## Jalons
+
+| Après | Elo visé | Comment on le vérifie |
+|---|---|---|
+| Phase 1 | 1600–1900 | 60+ parties contre Stockfish 1600 et 1900 |
+| Phases 2–3 | +50 à +150 | mêmes matchs, avec et sans les tables et le livre |
+| Phase 4 | +0 à +100 | A/B à données égales |
+| Phase 6 | 2000–2300 | échelle complète jusqu'à Stockfish 2200 |
+
+Ces Elo visés sont des estimations, pas des promesses. Le journal (`docs/JOURNAL.md`) notera ce qui
+marche et ce qui ne marche pas, chiffres à l'appui.
