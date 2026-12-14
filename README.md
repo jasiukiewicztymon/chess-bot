@@ -12,7 +12,7 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 - **Flair (deux petits réseaux + recherche) joue à environ 1320 Elo** : 5 victoires et 5 défaites
   contre Stockfish 19 limité à 1320. **kev-chess-0.8b joué seul : environ 940 Elo.** Le petit moteur
-  spécialisé, 3 000× plus léger, a environ 400 Elo d'avance. Échelle de Stockfish, ±250 Elo sur 10 parties.
+  spécialisé, environ 450× plus léger (1,75 M contre 800 M paramètres), a environ 400 Elo d'avance. Échelle de Stockfish, ±250 Elo sur 10 parties.
 - **Kev apprend vraiment les échecs, sans rien oublier.** Après 10 000 positions (55 min de H100),
   il passe de 10 % à 18 % de coups de Stockfish trouvés, et de 24 % à 53 % pour juger qui est mieux.
   Il garde exactement son score sur ses tâches d'origine.
