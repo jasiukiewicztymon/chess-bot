@@ -129,6 +129,16 @@ ci-dessus ont été mesurés **avant** cette correction.
 
 ---
 
+## Étape 4 bis — un deuxième bug trouvé par les tests (15 décembre)
+
+En écrivant le format compact, un test a comparé l'encodage des positions des deux côtés :
+- **à l'entraînement**, les positions venaient de FEN, qui ne notent la case « en passant » que si une
+  prise en passant est vraiment possible ;
+- **en jeu**, le réseau voyait la case après *chaque* poussée de pion de deux cases.
+
+Le réseau recevait donc en jeu un signal qu'il n'avait presque jamais vu à l'entraînement.
+Corrigé : les deux côtés utilisent maintenant la même règle. Les mesures précédentes ont été faites avec le bug.
+
 ## Étape 5 — l'Elo
 
 Matchs sur le Mac contre Stockfish 19, 10 parties chacun (détails dans [RESULTS.md](../RESULTS.md#elo)).

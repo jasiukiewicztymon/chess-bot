@@ -46,7 +46,8 @@ def king_danger(board: chess.Board) -> int:
 
 
 def _worker(args):
-    seed, n_positions, nodes, multipv, temperature, stockfish = args
+    seed, n_positions, nodes, multipv, temperature, stockfish = args[:6]
+    keep_history = args[6] if len(args) > 6 else True  # l'historique complet ne sert qu'à l'export Kev
     rng = random.Random(seed)
     engine = chess.engine.SimpleEngine.popen_uci(stockfish)
     engine.configure({"Threads": 1, "Hash": 16})
@@ -70,16 +71,18 @@ def _worker(args):
                 cps = [s.score(mate_score=10000) for s in scores]
                 wdl = scores[0].wdl(model="sf", ply=board.ply())
                 gap = cps[0] - cps[1] if len(cps) > 1 else 0
-                rows.append({
+                row = {
                     "fen": board.fen(),
-                    "history": list(history),  # tous les coups depuis la position initiale
                     "best": infos[0]["pv"][0].uci(),
                     "cp": cps[0],
                     "gap": gap,
                     "wdl": [wdl.wins / 1000, wdl.draws / 1000, wdl.losses / 1000],
                     "only_move": int(len(cps) > 1 and gap >= 150),
                     "king_danger": king_danger(board),
-                })
+                }
+                if keep_history:
+                    row["history"] = list(history)  # tous les coups depuis la position initiale
+                rows.append(row)
                 # coup joué : tirage parmi les candidats de Stockfish, pondéré par leur évaluation
                 weights = [math.exp((c - cps[0]) / max(temperature, 1e-6)) for c in cps]
                 move = rng.choices([i["pv"][0] for i in infos], weights=weights)[0]
@@ -100,12 +103,13 @@ def main():
     ap.add_argument("--temperature", type=float, default=60.0, help="en centipions ; plus haut = parties plus variées")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--stockfish", default=None)
+    ap.add_argument("--no_history", action="store_true", help="ne pas stocker l'historique (fichiers 3x plus petits ; inutile hors export Kev)")
     args = ap.parse_args()
 
     stockfish = find_stockfish(args.stockfish)
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     chunk = 250
-    jobs = [(args.seed * 100003 + i, min(chunk, args.positions - i * chunk), args.nodes, args.multipv, args.temperature, stockfish)
+    jobs = [(args.seed * 100003 + i, min(chunk, args.positions - i * chunk), args.nodes, args.multipv, args.temperature, stockfish, not args.no_history)
             for i in range(math.ceil(args.positions / chunk))]
     t0, done = time.time(), 0
     with open(args.out, "w") as f, mp.Pool(args.workers) as pool:

@@ -31,7 +31,7 @@ def board_planes(board: chess.Board) -> np.ndarray:
     x[13] = board.has_queenside_castling_rights(us)
     x[14] = board.has_kingside_castling_rights(them)
     x[15] = board.has_queenside_castling_rights(them)
-    if board.ep_square is not None:
+    if board.ep_square is not None and board.has_legal_en_passant():  # même règle que la FEN des données
         s = _sq(board.ep_square, flip)
         x[16, s // 8, s % 8] = 1.0
     x[17] = min(board.halfmove_clock, 100) / 100.0

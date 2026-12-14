@@ -163,3 +163,32 @@ def test_cascade_only_escalates_uncertain_positions(small):
     boards = [b for b in random_boards(20, seed=4) if not b.is_game_over()]
     cascade.evaluate(boards)
     assert strong.calls == len(boards)
+
+
+# ---------- format compact ----------
+
+def test_packed_planes_match_board_planes():
+    from flair import pack
+    from flair.encode import board_planes
+    boards = [b for b in random_boards(300, seed=5) if not b.is_game_over()]
+    rows = [pack.pack_row({"fen": b.fen(), "best": next(iter(b.legal_moves)).uci(), "wdl": [0.3, 0.4, 0.3],
+                           "only_move": 0, "king_danger": 1}) for b in boards]
+    x = pack.decode_planes(np.stack([r[0] for r in rows]), np.stack([r[1] for r in rows]))
+    for b, r, xi in zip(boards, rows, x):
+        assert np.array_equal(xi, board_planes(b)), b.fen()
+        _, idx = legal_moves_and_indices(b)
+        assert np.array_equal(np.sort(r[5]), np.sort(idx))
+
+
+def test_pack_file_roundtrip(tmp_path):
+    from flair import pack
+    data = pack.pack_file(str(ROOT / "data/positions_a.jsonl.gz"), workers=2)
+    assert len(data["policy"]) == 24000
+    off = data["legal_off"]
+    assert off[-1] == len(data["legal"])
+    # le meilleur coup fait toujours partie des coups légaux
+    for i in range(0, 24000, 997):
+        assert data["policy"][i] in data["legal"][off[i]:off[i + 1]]
+    pack.save(data, str(tmp_path / "p"))
+    back = pack.load(str(tmp_path / "p"))
+    assert all(np.array_equal(back[k], data[k]) for k in pack.FIELDS)
