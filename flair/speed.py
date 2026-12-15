@@ -1,11 +1,12 @@
-"""Vitesse de la recherche : simulations par seconde selon l'appareil (CPU / GPU Apple « mps » / CUDA)
-et la taille des lots envoyés aux réseaux.
+"""Vitesse de la recherche : simulations par seconde selon où tournent les réseaux (processeur, GPU « mps »,
+Neural Engine « ane » via Core ML), la taille des lots, et la fréquence d'appel du grand réseau.
 
-  python -m flair.speed --net models/flair/flair-small-v3.pt --strong-net models/flair/flair-large-v3.pt
+  python -m flair.speed                 # configurations utiles sur Mac Apple Silicon
+  python -m flair.speed --all           # + les configurations processeur seul
 
-Plus les lots sont gros, plus le GPU est efficace ; mais une recherche en gros lots explore un peu moins
-finement (plusieurs simulations partent avant de connaître le résultat des autres). On mesure ici la vitesse ;
-l'effet sur la force se mesure ensuite en parties.
+Colonnes : simulations/s, secondes pour 800 simulations, et part des positions envoyées au grand réseau.
+Attention : appeler moins souvent le grand réseau va plus vite mais peut coûter de la force ; une recherche en
+gros lots explore un peu moins finement. La force se mesure ensuite en parties (flair.uci_match).
 """
 import argparse
 import time
@@ -13,7 +14,8 @@ import time
 import chess
 import torch
 
-from .evaluator import CascadeEvaluator, NetEvaluator
+from .coreml import make_evaluator
+from .evaluator import CascadeEvaluator
 from .mcts import MCTS
 
 FENS = [
@@ -24,18 +26,23 @@ FENS = [
 ]
 
 
-def run(device: str, batch: int, sims: int, net: str, strong: str | None, small_device: str | None = None, half: bool = False):
-    small = NetEvaluator(net, small_device or device, half=half)
-    ev = CascadeEvaluator(small, NetEvaluator(strong, device, half=half), confidence_threshold=0.2) if strong else small
-    MCTS(ev, batch=batch).search(chess.Board(FENS[0]), 32, adaptive=False)  # échauffement
+def run(small_device, strong_device, batch, sims, net, strong, critical=0.5, confidence=0.2, half=False):
+    small = make_evaluator(net, small_device, half=half)
+    ev = small
+    if strong:
+        ev = CascadeEvaluator(small, make_evaluator(strong, strong_device, half=half),
+                              critical_threshold=critical, confidence_threshold=confidence)
+    MCTS(ev, batch=batch).search(chess.Board(FENS[0]), 64, adaptive=False)  # échauffement
+    if strong:
+        ev.escalated, ev.stats.positions = 0, 0
     done, t = 0, time.perf_counter()
     for fen in FENS:
-        m = MCTS(ev, batch=batch)
-        done += m.search(chess.Board(fen), sims, adaptive=False).sims
-    if "mps" in (device, small_device):
+        done += MCTS(ev, batch=batch).search(chess.Board(fen), sims, adaptive=False).sims
+    if torch.backends.mps.is_available():
         torch.mps.synchronize()
     dt = time.perf_counter() - t
-    return done / dt, dt / len(FENS)
+    share = ev.strong_share() if strong else 0.0
+    return done / dt, dt / len(FENS), share
 
 
 def main():
@@ -43,21 +50,40 @@ def main():
     ap.add_argument("--net", default="models/flair/flair-small-v3.pt")
     ap.add_argument("--strong-net", default="models/flair/flair-large-v3.pt")
     ap.add_argument("--sims", type=int, default=800)
+    ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
+    mps = torch.backends.mps.is_available()
+    try:
+        import coremltools  # noqa: F401
+        ane = mps  # Core ML ne s'exécute que sur macOS
+    except ImportError:
+        ane = False
+        print("(coremltools absent : pas de test Neural Engine)")
     print(f"{args.sims} simulations sur {len(FENS)} positions · réseaux : {args.net} + {args.strong_net}")
-    print(f"{'configuration':<44} {'simulations/s':>14} {'s par coup':>11}")
-    configs = [("CPU 1 cœur, lots de 8", dict(device="cpu", batch=8), 1)]
-    for threads in (4, 8):
-        configs.append((f"CPU {threads} cœurs, lots de 8", dict(device="cpu", batch=8), threads))
-        configs.append((f"CPU {threads} cœurs, lots de 32", dict(device="cpu", batch=32), threads))
-    if torch.backends.mps.is_available():
-        for b in (32, 64, 128):
-            configs.append((f"petit CPU + grand GPU, lots de {b}", dict(device="mps", small_device="cpu", batch=b), 1))
-            configs.append((f"petit CPU + grand GPU float16, lots de {b}", dict(device="mps", small_device="cpu", batch=b, half=True), 1))
+    print(f"{'configuration':<52} {'simulations/s':>13} {'s par coup':>11} {'grand réseau':>13}")
+    configs = []
+    if args.all or not mps:
+        configs += [("CPU 4 cœurs, lots de 32", dict(small_device="cpu", strong_device="cpu", batch=32), 4)]
+    if mps:
+        for b in (64, 128):
+            configs.append((f"référence : petit CPU + grand GPU, lots de {b}", dict(small_device="cpu", strong_device="mps", batch=b), 1))
+    if ane:
+        for b in (64, 128, 256):
+            configs.append((f"petit CPU + grand Neural Engine, lots de {b}", dict(small_device="cpu", strong_device="ane", batch=b), 1))
+        for b in (64, 128):
+            configs.append((f"petit + grand Neural Engine, lots de {b}", dict(small_device="ane", strong_device="ane", batch=b), 1))
+            configs.append((f"petit + grand Core ML (auto), lots de {b}", dict(small_device="coreml", strong_device="coreml", batch=b), 1))
+    best = ("ane", "ane") if ane else ("cpu", "mps") if mps else ("cpu", "cpu")
+    for crit, conf in ((0.5, 0.2), (0.5, 0.15), (0.5, 0.12), (0.5, 0.1), (0.9, 0.2)):
+        configs.append((f"seuils grand réseau : critique {crit}, confiance {conf}",
+                        dict(small_device=best[0], strong_device=best[1], batch=64, critical=crit, confidence=conf), 1))
     for name, kw, threads in configs:
         torch.set_num_threads(threads)
-        rate, per_move = run(sims=args.sims, net=args.net, strong=args.strong_net or None, **kw)
-        print(f"{name:<44} {rate:>14,.0f} {per_move:>11.2f}", flush=True)
+        try:
+            rate, per_move, share = run(sims=args.sims, net=args.net, strong=args.strong_net or None, **kw)
+            print(f"{name:<52} {rate:>13,.0f} {per_move:>11.2f} {share:>12.0%}", flush=True)
+        except Exception as e:  # une configuration qui échoue ne doit pas arrêter les autres
+            print(f"{name:<52} échec : {type(e).__name__}: {str(e)[:80]}", flush=True)
 
 
 if __name__ == "__main__":

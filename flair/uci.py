@@ -4,6 +4,8 @@ Arena, Banksia…) ou avec lichess-bot.
   python -m flair.uci                      # puis parler UCI sur l'entrée standard
   ./flair-uci                              # lanceur à donner à l'interface (racine du dépôt)
 
+SmallDevice / StrongDevice : cpu, mps (GPU Apple), ane (Neural Engine via Core ML), coreml (Core ML choisit).
+
 Réglages par défaut, mesurés sur un MacBook Air M4 : petit réseau v3 sur le processeur, grand réseau v3 sur le
 GPU Apple, lots de 64. Le livre d'ouvertures et les tables de finales sont utilisés s'ils sont présents.
 """
@@ -19,7 +21,8 @@ import chess
 import torch
 
 from .book import Book
-from .evaluator import CascadeEvaluator, NetEvaluator
+from .coreml import make_evaluator
+from .evaluator import CascadeEvaluator
 from .mcts import MCTS
 from .tablebase import TablebaseEvaluator, open_if_exists
 
@@ -35,6 +38,10 @@ def default_options():
         "SmallDevice": "cpu",
         "StrongDevice": gpu,
         "Batch": 64 if gpu != "cpu" else 8,
+        # le grand réseau est appelé si la position semble critique (>= CriticalThreshold %)
+        # ou si le petit réseau hésite (son coup préféré < ConfidenceThreshold %)
+        "CriticalThreshold": 50,
+        "ConfidenceThreshold": 20,
         "Threads": 4,
         "Book": os.path.join(ROOT, "data/book/elite.json.gz"),
         "SyzygyPath": os.path.join(ROOT, "data/syzygy"),
@@ -68,10 +75,12 @@ class Engine:
         if self.loaded:
             return
         torch.set_num_threads(int(self.opts["Threads"]))
-        small = NetEvaluator(self.opts["SmallNet"], self.opts["SmallDevice"])
+        small = make_evaluator(self.opts["SmallNet"], self.opts["SmallDevice"])
         ev = small
         if self.opts["StrongNet"] and os.path.exists(self.opts["StrongNet"]):
-            ev = CascadeEvaluator(small, NetEvaluator(self.opts["StrongNet"], self.opts["StrongDevice"]), confidence_threshold=0.2)
+            ev = CascadeEvaluator(small, make_evaluator(self.opts["StrongNet"], self.opts["StrongDevice"]),
+                                  critical_threshold=int(self.opts["CriticalThreshold"]) / 100,
+                                  confidence_threshold=int(self.opts["ConfidenceThreshold"]) / 100)
         self.tb = open_if_exists(self.opts["SyzygyPath"])
         self.evaluator = TablebaseEvaluator(ev, self.tb) if self.tb else ev
         self.book = Book.load(self.opts["Book"]) if self.opts["OwnBook"] and os.path.exists(self.opts["Book"]) else None

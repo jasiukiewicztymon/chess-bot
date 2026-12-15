@@ -58,7 +58,9 @@ class FlairNet(nn.Module):
         t = self.trunk(h)
         q = self.p_from(h).flatten(2)  # (B, 32, 64)
         k = self.p_to(h).flatten(2)
-        moves = torch.einsum("bdf,bdt->bft", q, k).flatten(1) / 32 ** 0.5  # (B, 4096) : index = départ*64 + arrivée
+        # (B, 64, 64) puis (B, 4096) : index = départ*64 + arrivée. bmm plutôt qu'einsum : même calcul,
+        # mais converti proprement vers Core ML (Neural Engine).
+        moves = torch.bmm(q.transpose(1, 2), k).flatten(1) / 32 ** 0.5
         policy = torch.cat([moves, self.p_under(h)], dim=1)
         v, a = self.value(t), self.aux(t)
         if self.buckets > 1:

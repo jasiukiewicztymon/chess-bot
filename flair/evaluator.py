@@ -76,11 +76,7 @@ class NetEvaluator:
                 planes = [np.concatenate([board_planes(boards[i]), threat_planes(boards[i])]) for i in todo]
             else:
                 planes = [board_planes(boards[i]) for i in todo]
-            x = torch.from_numpy(np.stack(planes)).to(self.device)
-            if self.half:
-                x = x.half()
-            pl, vl, al = self.model(x)
-            pl, wdl, aux = pl.float().cpu().numpy(), torch.softmax(vl.float(), 1).cpu().numpy(), torch.sigmoid(al.float()).cpu().numpy()
+            pl, wdl, aux = self._forward(np.stack(planes))
             for j, i in enumerate(todo):
                 moves, idx = legal_moves_and_indices(boards[i])
                 if not moves:  # mat ou pat : rien à choisir
@@ -97,6 +93,15 @@ class NetEvaluator:
             self.stats.calls += 1
             self.stats.seconds += time.perf_counter() - t
         return out  # type: ignore[return-value]
+
+
+    def _forward(self, x: np.ndarray):
+        """(N, plans, 8, 8) -> logits de policy, probabilités WDL, probabilités aux (numpy)."""
+        x = torch.from_numpy(x).to(self.device)
+        if self.half:
+            x = x.half()
+        pl, vl, al = self.model(x)
+        return pl.float().cpu().numpy(), torch.softmax(vl.float(), 1).cpu().numpy(), torch.sigmoid(al.float()).cpu().numpy()
 
 
 class KevEvaluator:
