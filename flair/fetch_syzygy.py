@@ -18,7 +18,6 @@ import chess.syzygy
 
 MIRRORS = [
     "https://tablebase.lichess.ovh/tables/standard/3-4-5/",
-    "https://tablebase.sesse.net/syzygy/3-4-5/",
 ]
 
 
