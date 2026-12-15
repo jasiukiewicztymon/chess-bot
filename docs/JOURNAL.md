@@ -306,5 +306,5 @@ UCI doit le réactiver (`torch.inference_mode()`).
 180 parties de plus à 1 600 simulations, contre 2500 / 2800 / 3100 : 65 %, 23 %, 13 %. Cette série seule donne 2631 ;
 avec la précédente (360 parties de 1900 à 3100), **2606 (2557 – 2655)**. La mesure tient donc vers le haut.
 **Découverte 17 : face à plus fort, Flair perd rarement d'un coup — il annule beaucoup.** 38 nulles sur 120 parties
-contre 2800 et 3100, une seule victoire sur 3 contre 3100… aucune. Le réseau défend bien ; il lui manque la profondeur
+contre 2800 et 3100, pour seulement 3 victoires (toutes contre 2800). Le réseau défend bien ; il lui manque la profondeur
 de calcul pour convertir.
