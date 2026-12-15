@@ -153,3 +153,12 @@ Matchs sur le Mac contre Stockfish 19, 10 parties chacun (détails dans [RESULTS
 « petite intuition + recherche » qui fait le niveau, pas la taille du modèle.
 Kev reste utile pour juger les positions, mais à ~1,8 s par appel sur Mac, il est trop lent
 pour servir de vérificateur pendant la recherche : le match « Flair + Kev » n'a pas pu finir.
+
+---
+
+## 15 décembre — Phase 1 : 2 millions de positions
+
+Génération sur Modal (64 CPU, Stockfish 15.1 de Debian à 25 000 nœuds par position) :
+**2 000 000 positions en ~17 minutes, ~1,00 $** (estimation : 31 min et 1,80 $). Quelques conteneurs
+ont été interrompus par Modal (« preemption ») et relancés automatiquement : aucune position perdue.
+Format compact : 345 Mo, 172 octets par position, converti en 50 secondes.
