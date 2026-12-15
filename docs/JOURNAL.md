@@ -195,3 +195,32 @@ ne gagnait rien ; avec 2 M, un réseau 12× plus gros gagne 4 points sur le peti
 **Découverte 10 : +452 Elo pour environ 1 $ de calcul loué.** La v2 bat Stockfish limité à 1320 dans 59 parties sur 60
 et fait jeu égal avec Stockfish limité à 1900. L'objectif de la phase 1 (1600–1900) est atteint par le haut.
 Les mesures elles-mêmes ont coûté ~0,15 $ et 2 minutes, contre une soirée pour 10 parties sur le Mac.
+
+---
+
+## 15 décembre (soir) — Étape A : livre d'ouvertures et tables de finales
+
+**Livre d'ouvertures** : 1,74 million de parties de la Lichess Elite Database (2400+ contre 2200+,
+janvier à juin 2023), 20 premiers demi-coups, positions vues au moins 20 fois. 2,7 Mo. Construit en ~6 min
+sur 6 conteneurs Modal. Flair y puise en moyenne ~4,5 coups par partie.
+
+| Version (Stockfish 19 à 1600 / 1900 / 2200, 180 parties) | Elo | IC 95 % |
+|---|---|---|
+| v2 seule | 1931 | 1870 – 1993 |
+| v2 + livre | 1969 | 1907 – 2031 |
+
+**Découverte 11 : le livre ne change presque rien (+38 Elo, dans la marge d'erreur).** Les intervalles se
+chevauchent largement. Le livre couvre ~4-5 coups par partie : trop peu pour peser, et Flair joue déjà
+correctement les ouvertures courantes grâce à ses 2 M de positions. On le garde (il ne coûte rien et
+fait gagner du temps de calcul), sans compter dessus.
+
+La v2 seule mesure 1931 ici contre 1883 la veille (autres adversaires : 1600 / 1900 / 2200 au lieu de
+1320 / 1600 / 1900). Les deux intervalles se recouvrent : c'est la même force, mesurée deux fois.
+
+**Tables de finales : deux échecs de téléchargement.**
+1. Depuis Modal, le téléchargement depuis Lichess ne progressait pas (bloqué ou très lent).
+2. Depuis le Mac, Python refusait les certificats HTTPS (« CERTIFICATE_VERIFY_FAILED ») : le Python installé
+   par uv ne trouvait pas les certificats du système. Correction : certificats `certifi`, et `curl` en secours.
+
+**Réannotation** des 2 M positions de la phase 1 avec Stockfish 19 à 40 000 nœuds : 30 minutes, ~1,59 $,
+stockées dans le volume Modal (`/packed/c19`).

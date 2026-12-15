@@ -7,6 +7,8 @@ Essaie plusieurs miroirs, plusieurs fois, 4 fichiers à la fois, et affiche ce q
 Une table absente n'empêche pas de jouer : le moteur l'ignore simplement.
 """
 import os
+import ssl
+import subprocess
 import sys
 import time
 import urllib.request
@@ -20,6 +22,25 @@ MIRRORS = [
 ]
 
 
+def _ssl_context():
+    # Python sur Mac ne trouve pas toujours les certificats du système : on utilise ceux de certifi
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
+SSL = _ssl_context()
+
+
+def _curl(url: str, path: str) -> bool:
+    try:
+        return subprocess.run(["curl", "-fsSL", "--retry", "2", "-o", path, url], timeout=600).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
 def fetch(name: str, dest: str, tries: int = 4) -> str | None:
     path = os.path.join(dest, name)
     if os.path.exists(path) and os.path.getsize(path) > 0:
@@ -29,13 +50,16 @@ def fetch(name: str, dest: str, tries: int = 4) -> str | None:
         for mirror in MIRRORS:
             try:
                 req = urllib.request.Request(mirror + name, headers={"User-Agent": "flair-chess-bot"})
-                with urllib.request.urlopen(req, timeout=30) as r, open(path + ".part", "wb") as f:
+                with urllib.request.urlopen(req, timeout=30, context=SSL) as r, open(path + ".part", "wb") as f:
                     while chunk := r.read(1 << 20):
                         f.write(chunk)
                 os.replace(path + ".part", path)
                 return None
             except Exception as e:  # noqa: BLE001
                 last = f"{mirror}: {e}"
+                if _curl(mirror + name, path + ".part"):  # curl utilise les certificats du système
+                    os.replace(path + ".part", path)
+                    return None
         time.sleep(2 * (attempt + 1))
     return f"{name} ({last})"
 
