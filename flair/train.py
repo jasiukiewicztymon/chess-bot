@@ -35,7 +35,8 @@ def load_sources(paths, val_frac):
     return pack.concat(datasets), np.concatenate(tr), np.concatenate(va)
 
 
-def make_batch(data, b, device, augment, rng):
+def prepare_batch(data, b, augment, rng):
+    """Partie CPU d'un lot (numpy) : décodage, augmentation, coups légaux à plat."""
     x = pack.decode_planes(data["boards"][b], data["meta"][b])
     p = data["policy"][b].astype(np.int64)
     legal = pack.legal_lists(data, b)
@@ -45,23 +46,56 @@ def make_batch(data, b, device, augment, rng):
             x[flip] = x[flip][:, :, :, ::-1]
             p[flip] = mirror_files_index(p[flip])
             legal = [mirror_files_index(l) if f else l for l, f in zip(legal, flip)]
-    mask = torch.full((len(b), N_POLICY), float("-inf"))
     rows = np.repeat(np.arange(len(b)), [len(l) for l in legal])
-    mask[torch.from_numpy(rows), torch.from_numpy(np.concatenate(legal))] = 0.0
-    v = torch.from_numpy(data["wdl"][b].astype(np.float32))
-    a = torch.from_numpy(data["aux"][b].astype(np.float32))
-    return (torch.from_numpy(np.ascontiguousarray(x)).to(device), torch.from_numpy(p).to(device),
-            mask.to(device), v.to(device), a.to(device))
+    cols = np.concatenate(legal)
+    return (np.ascontiguousarray(x), p, rows, cols, data["wdl"][b].astype(np.float32), data["aux"][b].astype(np.float32))
 
 
-def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=0.5, rng=None, log_every=0):
+def to_device(batch, device):
+    x, p, rows, cols, v, a = batch
+    mask = torch.full((len(p), N_POLICY), float("-inf"), device=device)
+    mask[torch.as_tensor(rows, device=device), torch.as_tensor(cols, device=device)] = 0.0
+    t = lambda arr: torch.as_tensor(arr).to(device, non_blocking=True)
+    return t(x), t(p), mask, t(v), t(a)
+
+
+def make_batch(data, b, device, augment, rng):
+    return to_device(prepare_batch(data, b, augment, rng), device)
+
+
+class _Batches(torch.utils.data.Dataset):
+    """Lots préparés par des processus séparés (DataLoader) : utile sur une machine Linux à GPU."""
+
+    def __init__(self, data, idx, batch, augment, seed):
+        self.data, self.idx, self.batch, self.augment, self.seed = data, idx, batch, augment, seed
+
+    def __len__(self):
+        return (len(self.idx) + self.batch - 1) // self.batch
+
+    def __getitem__(self, k):
+        rng = np.random.default_rng(self.seed * 1_000_003 + k)
+        return prepare_batch(self.data, self.idx[k * self.batch:(k + 1) * self.batch], self.augment, rng)
+
+
+def batches(data, idx, batch, augment, rng, workers):
+    if workers <= 0:
+        for s in range(0, len(idx), batch):
+            yield prepare_batch(data, idx[s:s + batch], augment, rng)
+        return
+    ds = _Batches(data, idx, batch, augment, int(rng.integers(1 << 30)))
+    loader = torch.utils.data.DataLoader(ds, batch_size=None, shuffle=False, num_workers=workers,
+                                         prefetch_factor=4, persistent_workers=False)
+    yield from loader
+
+
+def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=0.5, rng=None, log_every=0, workers=0):
     train = opt is not None
     model.train(train)
     tot = {"loss": 0.0, "top1": 0.0, "value": 0.0, "aux": 0.0, "n": 0}
     t0 = time.time()
-    for k, s in enumerate(range(0, len(idx), batch)):
-        b = idx[s:s + batch]
-        x, p, mask, v, a = make_batch(data, b, device, train, rng)
+    rng = rng if rng is not None else np.random.default_rng(0)
+    for k, raw in enumerate(batches(data, idx, batch, train, rng, workers)):
+        x, p, mask, v, a = to_device(raw, device)
         with torch.set_grad_enabled(train):
             pl, vl, al = model(x)
             pl = pl + mask
@@ -74,14 +108,14 @@ def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=
                 loss.backward()
                 opt.step()
                 sched.step()
-        n = len(b)
+        n = len(p)
         tot["loss"] += loss.item() * n
         tot["top1"] += (pl.argmax(1) == p).float().sum().item()
         tot["value"] += lv.item() * n
         tot["aux"] += ((al > 0).float() == a).float().mean(1).sum().item()
         tot["n"] += n
         if log_every and k % log_every == 0 and k:
-            done = s + n
+            done = tot["n"]
             print(f"    {done:,}/{len(idx):,} · perte {tot['loss'] / tot['n']:.3f} · {done / (time.time() - t0):,.0f} pos/s", flush=True)
     return {k: tot[k] / tot["n"] for k in ("loss", "top1", "value", "aux")}
 
@@ -101,6 +135,8 @@ def main():
     ap.add_argument("--patience", type=int, default=2)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--workers", type=int, default=0, help="processus de préparation des lots (Linux ; 0 sur Mac)")
+    ap.add_argument("--init", default=None, help="repartir des poids d'un réseau existant de même taille")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -113,6 +149,9 @@ def main():
     print(f"Entraînement {len(tr_idx):,} · validation {len(va_idx):,}", flush=True)
 
     model = FlairNet(args.blocks, args.channels).to(device)
+    if args.init:
+        model.load_state_dict(torch.load(args.init, map_location=device, weights_only=False)["state"])
+        print(f"Départ depuis {args.init}", flush=True)
     print(f"Réseau {args.blocks}x{args.channels} : {sum(p.numel() for p in model.parameters()) / 1e6:.2f} M paramètres", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     steps = args.epochs * math.ceil(len(tr_idx) / args.batch)
@@ -122,8 +161,8 @@ def main():
     history, best_score, best_state, best_epoch, patience = [], -1e9, None, 0, 0
     for epoch in range(1, args.epochs + 1):
         t = time.time()
-        tr = run_epoch(model, data, rng.permutation(tr_idx), device, opt, sched, args.batch, args.aux_w, rng, log_every)
-        va = run_epoch(model, data, va_idx, device, batch=args.batch, aux_w=args.aux_w)
+        tr = run_epoch(model, data, rng.permutation(tr_idx), device, opt, sched, args.batch, args.aux_w, rng, log_every, args.workers)
+        va = run_epoch(model, data, va_idx, device, batch=args.batch, aux_w=args.aux_w, workers=args.workers)
         history.append({"epoch": epoch, "train": tr, "val": va, "seconds": time.time() - t})
         print(f"époque {epoch:2d} · train perte {tr['loss']:.3f} · val : coup de Stockfish {va['top1'] * 100:.1f} % · "
               f"value {va['value']:.3f} · têtes aux {va['aux'] * 100:.1f} % · {time.time() - t:.0f}s", flush=True)

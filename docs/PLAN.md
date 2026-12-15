@@ -77,3 +77,15 @@ Critère de réussite : générer 2 M positions en moins de 2 h, et mesurer un E
 
 Ces Elo visés sont des estimations, pas des promesses. Le journal (`docs/JOURNAL.md`) notera ce qui
 marche et ce qui ne marche pas, chiffres à l'appui.
+
+## Mise à jour du 15 décembre (après la phase 1 : 1883 Elo)
+
+Les données ont rapporté +452 Elo : elles redeviennent prioritaires.
+
+- **Étape A** : livre d'ouvertures (Lichess Elite, 2400+) + tables Syzygy 3-4-5, testés sur la v2 seule
+  (référence et version outillée, mêmes adversaires 1600 / 1900 / 2200).
+- **Étape B** : 4 M positions de plus avec **Stockfish 19** à 40 000 nœuds (la phase 1 utilisait la version
+  du paquet Debian, plus ancienne), tout dans un volume Modal ; entraînement sur GPU L4
+  (`flair/modal_pipeline.py`) d'un petit réseau v3 et d'un grand réseau 12×160 (5,8 M paramètres) ;
+  Elo contre 1900 / 2200 / 2500. Budget ~6-7 $.
+- **Étape C** : les « experts » (menace/captures, puis sorties par phase), A/B sur la v3.
