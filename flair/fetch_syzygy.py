@@ -11,14 +11,20 @@ import ssl
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 import chess.syzygy
 
-MIRRORS = [
-    "https://tablebase.lichess.ovh/tables/standard/3-4-5/",
-]
+BASE = "https://tablebase.lichess.ovh/tables/standard/"
+
+
+def candidate_urls(name: str):
+    """Lichess a rangé les tables de deux façons au fil des ans : tout dans 3-4-5/,
+    ou séparées en 3-4-5-wdl/ (.rtbw) et 3-4-5-dtz/ (.rtbz). On essaie les deux."""
+    split = "3-4-5-wdl/" if name.endswith(".rtbw") else "3-4-5-dtz/"
+    return [BASE + split + name, BASE + "3-4-5/" + name]
 
 
 def _ssl_context():
@@ -35,32 +41,40 @@ SSL = _ssl_context()
 
 def _curl(url: str, path: str) -> bool:
     try:
-        return subprocess.run(["curl", "-fsSL", "--retry", "2", "-o", path, url], timeout=600).returncode == 0
+        return subprocess.run(["curl", "-fsSL", "--retry", "2", "-o", path, url],
+                              timeout=600, stderr=subprocess.DEVNULL).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
-def fetch(name: str, dest: str, tries: int = 4) -> str | None:
+def fetch(name: str, dest: str, tries: int = 3) -> str | None:
     path = os.path.join(dest, name)
     if os.path.exists(path) and os.path.getsize(path) > 0:
         return None
-    last = ""
+    errors = []
+    urls = candidate_urls(name)
     for attempt in range(tries):
-        for mirror in MIRRORS:
+        for url in list(urls):
             try:
-                req = urllib.request.Request(mirror + name, headers={"User-Agent": "flair-chess-bot"})
+                req = urllib.request.Request(url, headers={"User-Agent": "flair-chess-bot"})
                 with urllib.request.urlopen(req, timeout=30, context=SSL) as r, open(path + ".part", "wb") as f:
                     while chunk := r.read(1 << 20):
                         f.write(chunk)
                 os.replace(path + ".part", path)
                 return None
-            except Exception as e:  # noqa: BLE001
-                last = f"{mirror}: {e}"
-                if _curl(mirror + name, path + ".part"):  # curl utilise les certificats du système
+            except urllib.error.HTTPError as e:
+                errors.append(f"{url} -> HTTP {e.code}")
+                if e.code == 404:  # ce chemin n'existe pas : inutile d'insister
+                    urls.remove(url)
+            except Exception as e:  # noqa: BLE001  (certificats, réseau…) : curl en secours
+                errors.append(f"{url} -> {type(e).__name__}")
+                if _curl(url, path + ".part"):
                     os.replace(path + ".part", path)
                     return None
+        if not urls:
+            break
         time.sleep(2 * (attempt + 1))
-    return f"{name} ({last})"
+    return f"{name} ({'; '.join(errors[-2:])})"
 
 
 def main():
