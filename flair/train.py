@@ -37,7 +37,7 @@ def load_sources(paths, val_frac):
 
 def prepare_batch(data, b, augment, rng):
     """Partie CPU d'un lot (numpy) : décodage, augmentation, coups légaux à plat."""
-    x = pack.decode_planes(data["boards"][b], data["meta"][b])
+    x = pack.decode_planes(data["boards"][b], data["meta"][b], data["feat"][b] if data.get("use_feat") else None)
     p = data["policy"][b].astype(np.int64)
     legal = pack.legal_lists(data, b)
     if augment:  # miroir gauche-droite d'une position sur deux, quand il n'y a plus de roque
@@ -137,6 +137,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=0, help="processus de préparation des lots (Linux ; 0 sur Mac)")
     ap.add_argument("--init", default=None, help="repartir des poids d'un réseau existant de même taille")
+    ap.add_argument("--threat", action="store_true", help="expert « menace et captures » (7 plans d'entrée de plus)")
+    ap.add_argument("--buckets", type=int, default=1, help="expert « phase de jeu » : nombre de sorties selon le matériel")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
@@ -144,15 +146,19 @@ def main():
     device = pick_device(args.device)
     print(f"Chargement des données (device {device})", flush=True)
     data, tr_idx, va_idx = load_sources(args.data, args.val_frac)
+    if args.threat:
+        if "feat" not in data:
+            raise SystemExit("--threat demande des données packées avec l'expert (champ feat) : relancer flair.pack")
+        data["use_feat"] = True
     if len(va_idx) > args.val_max:
         va_idx = np.sort(rng.choice(va_idx, args.val_max, replace=False))
     print(f"Entraînement {len(tr_idx):,} · validation {len(va_idx):,}", flush=True)
 
-    model = FlairNet(args.blocks, args.channels).to(device)
+    model = FlairNet(args.blocks, args.channels, args.threat, args.buckets).to(device)
     if args.init:
         model.load_state_dict(torch.load(args.init, map_location=device, weights_only=False)["state"])
         print(f"Départ depuis {args.init}", flush=True)
-    print(f"Réseau {args.blocks}x{args.channels} : {sum(p.numel() for p in model.parameters()) / 1e6:.2f} M paramètres", flush=True)
+    print(f"Réseau {args.blocks}x{args.channels}{' + menace' if args.threat else ''}{f' + {args.buckets} phases' if args.buckets > 1 else ''} : {sum(p.numel() for p in model.parameters()) / 1e6:.2f} M paramètres", flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     steps = args.epochs * math.ceil(len(tr_idx) / args.batch)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=steps, pct_start=0.1)
@@ -171,7 +177,7 @@ def main():
             best_score, best_epoch, patience = score, epoch, 0
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
             os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-            model_cpu = FlairNet(args.blocks, args.channels)
+            model_cpu = FlairNet(args.blocks, args.channels, args.threat, args.buckets)
             model_cpu.load_state_dict(best_state)
             save(model_cpu, args.out, {"history": history, "args": vars(args), "best_epoch": best_epoch})  # sauvé à chaque progrès
         else:

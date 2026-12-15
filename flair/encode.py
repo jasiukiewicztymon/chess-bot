@@ -9,6 +9,7 @@ import chess
 import numpy as np
 
 N_PLANES = 18
+N_THREAT = 7  # plans de l'expert « menace et captures » (voir threat_planes)
 # 64*64 cases départ->arrivée (promotion dame incluse) + 72 sous-promotions
 N_POLICY = 4096 + 72
 _UNDERPROMO = {chess.KNIGHT: 0, chess.BISHOP: 1, chess.ROOK: 2}
@@ -64,3 +65,67 @@ def mirror_files_index(idx: np.ndarray) -> np.ndarray:
     direction, piece = rest // 3, rest % 3
     out[~reg] = 4096 + ((7 - file) * 3 + (2 - direction)) * 3 + piece
     return out
+
+
+_VALUE = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
+
+
+def threat_squares(board: chess.Board):
+    """L'expert « menace et captures » : 7 ensembles de cases, calculés exactement.
+
+      0 cases attaquées par l'adversaire        1 cases attaquées par nous
+      2 nos pièces en prise                      3 ses pièces en prise
+      4 départ de sa menace s'il avait le trait : un mat, sinon sa meilleure capture
+      5 arrivée de ce coup                        6 cases d'où il pourrait nous donner échec
+
+    « En prise » : attaquée, et non défendue ou attaquée par une pièce de moindre valeur.
+    Renvoie 7 masques de 64 bits (cases réelles, pas encore retournées)."""
+    us, them = board.turn, not board.turn
+    att = [0, 0]
+    hang = [0, 0]
+    for i, (side, other) in enumerate(((them, us), (us, them))):
+        for sq in chess.SQUARES:
+            if board.is_attacked_by(side, sq):
+                att[i] |= 1 << sq
+    for i, (owner, attacker) in enumerate(((us, them), (them, us))):
+        for sq in chess.scan_forward(board.occupied_co[owner] & ~board.kings):
+            attackers = board.attackers(attacker, sq)
+            if not attackers:
+                continue
+            value = _VALUE[board.piece_type_at(sq)]
+            cheapest = min(_VALUE[board.piece_type_at(a)] for a in attackers)
+            if not board.is_attacked_by(owner, sq) or cheapest < value:
+                hang[i] |= 1 << sq
+    threat_from = threat_to = checks = 0
+    if not board.is_check():
+        b = board.copy(stack=False)
+        b.push(chess.Move.null())  # on passe le trait : que ferait l'adversaire ?
+        best_gain = 0
+        for m in b.legal_moves:
+            if b.is_capture(m):
+                victim = chess.PAWN if b.is_en_passant(m) else b.piece_type_at(m.to_square)
+                gain = _VALUE[victim] - (_VALUE[b.piece_type_at(m.from_square)] if b.is_attacked_by(us, m.to_square) else 0)
+                if gain > best_gain:
+                    best_gain, threat_from, threat_to = gain, 1 << m.from_square, 1 << m.to_square
+            if b.gives_check(m):
+                checks |= 1 << m.to_square
+                b.push(m)
+                mate = b.is_checkmate()
+                b.pop()
+                if mate and best_gain < 1000:  # une menace de mat passe avant toute capture
+                    best_gain, threat_from, threat_to = 1000, 1 << m.from_square, 1 << m.to_square
+    return [att[0], att[1], hang[0], hang[1], threat_from, threat_to, checks]
+
+
+def threat_planes(board: chess.Board) -> np.ndarray:
+    """Les 7 plans de l'expert, du point de vue du camp qui joue (même retournement que board_planes)."""
+    flip = board.turn == chess.BLACK
+    x = np.zeros((N_THREAT, 64), dtype=np.float32)
+    for k, mask in enumerate(threat_squares(board)):
+        for sq in chess.scan_forward(mask):
+            x[k, _sq(sq, flip)] = 1.0
+    return x.reshape(N_THREAT, 8, 8)
+
+
+def mirror_mask(mask: int) -> int:
+    return chess.flip_vertical(mask)

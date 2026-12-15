@@ -247,3 +247,54 @@ def test_tablebase_best_move_wins_kqk(tmp_path):
         if not b.is_game_over():
             b.push(next(iter(b.legal_moves)))
     assert b.is_checkmate()
+
+
+# ---------- experts ----------
+
+def test_packed_threat_planes_match_threat_planes():
+    from flair import pack
+    from flair.encode import board_planes, threat_planes
+    boards = [b for b in random_boards(150, seed=7) if not b.is_game_over()]
+    rows = [pack.pack_row({"fen": b.fen(), "best": next(iter(b.legal_moves)).uci(), "wdl": [0.3, 0.4, 0.3],
+                           "only_move": 0, "king_danger": 0}) for b in boards]
+    x = pack.decode_planes(np.stack([r[0] for r in rows]), np.stack([r[1] for r in rows]), np.stack([r[6] for r in rows]))
+    assert x.shape[1] == 25
+    for b, xi in zip(boards, x):
+        assert np.array_equal(xi, np.concatenate([board_planes(b), threat_planes(b)])), b.fen()
+
+
+def test_threat_expert_sees_mate_threat():
+    from flair.encode import threat_squares
+    # Noirs au trait ; les Blancs menacent Dxf7#
+    b = chess.Board("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 3 3")
+    t = threat_squares(b)
+    assert t[4] == chess.BB_H5 and t[5] == chess.BB_F7
+    assert t[3] & chess.BB_H5  # la dame blanche est en prise (attaquée par le cavalier f6)
+
+
+def test_phase_buckets_pick_the_right_output():
+    import torch
+    from flair.model import FlairNet
+    net = FlairNet(1, 8, threat=True, buckets=4).eval()
+    x = torch.zeros(2, 25, 8, 8)
+    x[0, 0, 1, :] = 1; x[0, 6, 6, :] = 1   # 16 pions
+    x[0, 5, 0, 4] = 1; x[0, 11, 7, 4] = 1  # + 2 rois ; la 2e position est vide
+    with torch.no_grad():
+        p, v, a = net(x)
+    assert p.shape == (2, 4168) and v.shape == (2, 3) and a.shape == (2, 2)
+
+
+def test_train_with_experts(tmp_path):
+    import subprocess, sys
+    from flair import pack
+    data = pack.pack_file(str(ROOT / "data/positions_a.jsonl.gz"), workers=2)
+    small = {k: (v[:3001] if k == "legal_off" else v[:data["legal_off"][3000]] if k == "legal" else v[:3000]) for k, v in data.items()}
+    pack.save(small, str(tmp_path / "p"))
+    out = tmp_path / "m.pt"
+    r = subprocess.run([sys.executable, "-m", "flair.train", "--data", str(tmp_path / "p"), "--out", str(out), "--blocks", "1",
+                        "--channels", "8", "--epochs", "1", "--device", "cpu", "--threat", "--buckets", "4"],
+                       cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-2000:]
+    ev = NetEvaluator(str(out))
+    e = ev.evaluate([chess.Board()])[0]
+    assert len(e.moves) == 20 and abs(e.priors.sum() - 1) < 1e-5

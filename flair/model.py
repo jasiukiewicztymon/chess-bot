@@ -13,7 +13,7 @@ quand appeler le gros modèle (Kev) et quand calculer plus.
 import torch
 from torch import nn
 
-from .encode import N_PLANES, N_POLICY
+from .encode import N_PLANES, N_POLICY, N_THREAT
 
 
 class ResBlock(nn.Module):
@@ -34,10 +34,15 @@ class ResBlock(nn.Module):
 
 
 class FlairNet(nn.Module):
-    def __init__(self, blocks: int = 6, channels: int = 64):
+    """threat=True : 7 plans d'entrée de plus (expert « menace et captures »).
+    buckets=K : K sorties value/aux selon le matériel restant (expert « phase de jeu », comme NNUE)."""
+
+    def __init__(self, blocks: int = 6, channels: int = 64, threat: bool = False, buckets: int = 1):
         super().__init__()
-        self.config = {"blocks": blocks, "channels": channels}
-        self.stem = nn.Sequential(nn.Conv2d(N_PLANES, channels, 3, padding=1, bias=False), nn.BatchNorm2d(channels), nn.ReLU())
+        self.config = {"blocks": blocks, "channels": channels, "threat": threat, "buckets": buckets}
+        self.threat, self.buckets = threat, buckets
+        in_planes = N_PLANES + (N_THREAT if threat else 0)
+        self.stem = nn.Sequential(nn.Conv2d(in_planes, channels, 3, padding=1, bias=False), nn.BatchNorm2d(channels), nn.ReLU())
         self.tower = nn.Sequential(*[ResBlock(channels) for _ in range(blocks)])
         # policy « attention » (comme Leela) : chaque case de départ « regarde » chaque case d'arrivée.
         # 64x64 logits pour quelques milliers de paramètres au lieu de millions.
@@ -45,8 +50,8 @@ class FlairNet(nn.Module):
         self.p_to = nn.Conv2d(channels, 32, 1)
         self.p_under = nn.Sequential(nn.Conv2d(channels, 4, 1), nn.Flatten(), nn.Linear(4 * 64, N_POLICY - 4096))
         self.trunk = nn.Sequential(nn.Conv2d(channels, 8, 1), nn.ReLU(), nn.Flatten(), nn.Linear(8 * 64, 128), nn.ReLU(), nn.Dropout(0.3))
-        self.value = nn.Linear(128, 3)
-        self.aux = nn.Linear(128, 2)
+        self.value = nn.Linear(128, 3 * buckets)
+        self.aux = nn.Linear(128, 2 * buckets)
 
     def forward(self, x):
         h = self.tower(self.stem(x))
@@ -55,7 +60,14 @@ class FlairNet(nn.Module):
         k = self.p_to(h).flatten(2)
         moves = torch.einsum("bdf,bdt->bft", q, k).flatten(1) / 32 ** 0.5  # (B, 4096) : index = départ*64 + arrivée
         policy = torch.cat([moves, self.p_under(h)], dim=1)
-        return policy, self.value(t), self.aux(t)
+        v, a = self.value(t), self.aux(t)
+        if self.buckets > 1:
+            # phase de jeu d'après le nombre de pièces (32 au départ) : 0 = ouverture ... buckets-1 = finale
+            pieces = x[:, :12].sum(dim=(1, 2, 3))
+            k = ((32 - pieces).clamp(min=0) * self.buckets / 30).long().clamp(max=self.buckets - 1)
+            v = v.view(-1, self.buckets, 3)[torch.arange(len(k), device=k.device), k]
+            a = a.view(-1, self.buckets, 2)[torch.arange(len(k), device=k.device), k]
+        return policy, v, a
 
 
 def pick_device(name: str = "auto") -> torch.device:

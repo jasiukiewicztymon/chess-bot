@@ -23,7 +23,7 @@ import chess
 import numpy as np
 import torch
 
-from .encode import board_planes, legal_moves_and_indices
+from .encode import board_planes, legal_moves_and_indices, threat_planes
 from .kev_format import EVAL_LEVELS, build_request
 from .model import load
 
@@ -69,7 +69,11 @@ class NetEvaluator:
                 todo.append(i)
         if todo:
             t = time.perf_counter()
-            x = torch.from_numpy(np.stack([board_planes(boards[i]) for i in todo])).to(self.device)
+            if self.model.threat:
+                planes = [np.concatenate([board_planes(boards[i]), threat_planes(boards[i])]) for i in todo]
+            else:
+                planes = [board_planes(boards[i]) for i in todo]
+            x = torch.from_numpy(np.stack(planes)).to(self.device)
             pl, vl, al = self.model(x)
             pl, wdl, aux = pl.float().cpu().numpy(), torch.softmax(vl.float(), 1).cpu().numpy(), torch.sigmoid(al.float()).cpu().numpy()
             for j, i in enumerate(todo):

@@ -89,3 +89,14 @@ Les données ont rapporté +452 Elo : elles redeviennent prioritaires.
   (`flair/modal_pipeline.py`) d'un petit réseau v3 et d'un grand réseau 12×160 (5,8 M paramètres) ;
   Elo contre 1900 / 2200 / 2500. Budget ~6-7 $.
 - **Étape C** : les « experts » (menace/captures, puis sorties par phase), A/B sur la v3.
+
+### Étape C — les experts (code prêt le 15 décembre)
+
+- **Menace et captures** (`--threat`) : 7 plans d'entrée calculés exactement — cases attaquées par chaque camp,
+  pièces en prise de chaque camp, la menace de l'adversaire s'il avait le trait (un mat d'abord, sinon sa
+  meilleure capture : départ et arrivée), cases d'où il peut donner échec. Coût : ~1 ms par position,
+  soit ~+50 % de temps de recherche à nombre de simulations égal.
+- **Phase de jeu** (`--buckets 4`) : un seul tronc, 4 sorties value/aux selon le nombre de pièces (comme NNUE).
+- Protocole : trois petits réseaux 4×48 sur les mêmes 6 M positions et les mêmes réglages, Elo de chacun
+  joué seul (sans vérificateur ni livre) contre Stockfish 19 à 1600 / 1900 / 2200. On garde un expert
+  seulement s'il gagne nettement plus que la marge d'erreur.

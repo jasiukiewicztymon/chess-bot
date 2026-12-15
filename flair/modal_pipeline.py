@@ -184,9 +184,12 @@ def train_remote(argv: list, out_name: str, init_bytes: bytes | None = None):
 
 @app.local_entrypoint()
 def train(data: str = "c19,d", blocks: int = 10, channels: int = 128, epochs: int = 4, batch: int = 1024,
-          lr: float = 1e-3, out: str = "models/flair/flair-medium-v3.pt", init: str = ""):
+          lr: float = 1e-3, out: str = "models/flair/flair-medium-v3.pt", init: str = "",
+          threat: bool = False, buckets: int = 1):
     argv = ["--data", *[f"{DATA}/packed/{d}" for d in data.split(",")], "--blocks", str(blocks), "--channels", str(channels),
-            "--epochs", str(epochs), "--batch", str(batch), "--lr", str(lr)]
+            "--epochs", str(epochs), "--batch", str(batch), "--lr", str(lr), "--buckets", str(buckets)]
+    if threat:
+        argv.append("--threat")
     init_bytes = open(init, "rb").read() if init else None
     weights, seconds = train_remote.remote(argv, os.path.basename(out), init_bytes)
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
