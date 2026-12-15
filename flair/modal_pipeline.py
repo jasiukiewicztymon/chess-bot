@@ -174,7 +174,7 @@ def train_remote(argv: list, out_name: str, init_bytes: bytes | None = None):
         argv = argv + ["--init", "/tmp/init.pt"]
     out = f"{DATA}/models/{out_name}"
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    sys.argv = ["flair.train", *argv, "--out", out, "--device", "cuda", "--workers", "6"]
+    sys.argv = ["flair.train", *argv, "--out", out, "--device", "cuda", "--workers", "6", "--amp"]
     t = time.time()
     flair_train.main()
     volume.commit()

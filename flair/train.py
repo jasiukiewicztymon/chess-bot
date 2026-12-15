@@ -88,7 +88,7 @@ def batches(data, idx, batch, augment, rng, workers):
     yield from loader
 
 
-def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=0.5, rng=None, log_every=0, workers=0):
+def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=0.5, rng=None, log_every=0, workers=0, amp=False):
     train = opt is not None
     model.train(train)
     tot = {"loss": 0.0, "top1": 0.0, "value": 0.0, "aux": 0.0, "n": 0}
@@ -96,8 +96,9 @@ def run_epoch(model, data, idx, device, opt=None, sched=None, batch=1024, aux_w=
     rng = rng if rng is not None else np.random.default_rng(0)
     for k, raw in enumerate(batches(data, idx, batch, train, rng, workers)):
         x, p, mask, v, a = to_device(raw, device)
-        with torch.set_grad_enabled(train):
+        with torch.set_grad_enabled(train), torch.autocast("cuda", dtype=torch.bfloat16, enabled=amp):
             pl, vl, al = model(x)
+            pl, vl, al = pl.float(), vl.float(), al.float()
             pl = pl + mask
             lp = F.cross_entropy(pl, p)
             lv = -(v * F.log_softmax(vl, dim=1)).sum(1).mean()
@@ -139,11 +140,15 @@ def main():
     ap.add_argument("--init", default=None, help="repartir des poids d'un réseau existant de même taille")
     ap.add_argument("--threat", action="store_true", help="expert « menace et captures » (7 plans d'entrée de plus)")
     ap.add_argument("--buckets", type=int, default=1, help="expert « phase de jeu » : nombre de sorties selon le matériel")
+    ap.add_argument("--amp", action="store_true", help="calcul en bfloat16 sur GPU Nvidia (plus rapide)")
     args = ap.parse_args()
 
     torch.manual_seed(args.seed)
     rng = np.random.default_rng(args.seed)
     device = pick_device(args.device)
+    amp = args.amp and device.type == "cuda"
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
     print(f"Chargement des données (device {device})", flush=True)
     data, tr_idx, va_idx = load_sources(args.data, args.val_frac)
     if args.threat:
@@ -167,8 +172,8 @@ def main():
     history, best_score, best_state, best_epoch, patience = [], -1e9, None, 0, 0
     for epoch in range(1, args.epochs + 1):
         t = time.time()
-        tr = run_epoch(model, data, rng.permutation(tr_idx), device, opt, sched, args.batch, args.aux_w, rng, log_every, args.workers)
-        va = run_epoch(model, data, va_idx, device, batch=args.batch, aux_w=args.aux_w, workers=args.workers)
+        tr = run_epoch(model, data, rng.permutation(tr_idx), device, opt, sched, args.batch, args.aux_w, rng, log_every, args.workers, amp)
+        va = run_epoch(model, data, va_idx, device, batch=args.batch, aux_w=args.aux_w, workers=args.workers, amp=amp)
         history.append({"epoch": epoch, "train": tr, "val": va, "seconds": time.time() - t})
         print(f"époque {epoch:2d} · train perte {tr['loss']:.3f} · val : coup de Stockfish {va['top1'] * 100:.1f} % · "
               f"value {va['value']:.3f} · têtes aux {va['aux'] * 100:.1f} % · {time.time() - t:.0f}s", flush=True)
