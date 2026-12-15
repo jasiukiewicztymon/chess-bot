@@ -70,7 +70,7 @@ Critère de réussite : générer 2 M positions en moins de 2 h, et mesurer un E
 
 | Après | Elo visé | Comment on le vérifie |
 |---|---|---|
-| Phase 1 | 1600–1900 | 60+ parties contre Stockfish 1600 et 1900 |
+| Phase 1 ✅ | 1600–1900 → **1883 mesuré** | 180 parties contre Stockfish 1320 / 1600 / 1900 |
 | Phases 2–3 | +50 à +150 | mêmes matchs, avec et sans les tables et le livre |
 | Phase 4 | +0 à +100 | A/B à données égales |
 | Phase 6 | 2000–2300 | échelle complète jusqu'à Stockfish 2200 |

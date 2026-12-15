@@ -1,0 +1,14 @@
+==> 09:35:44 Petit réseau (4x48) sur 2 M positions
+Réseau 4x48 : 0.27 M paramètres
+époque  1 · train perte 3.145 · val : coup de Stockfish 33.5 % · value 0.550 · têtes aux 91.2 % · 340s
+époque  2 · train perte 2.713 · val : coup de Stockfish 35.4 % · value 0.494 · têtes aux 93.6 % · 316s
+époque  3 · train perte 2.575 · val : coup de Stockfish 36.5 % · value 0.446 · têtes aux 94.2 % · 317s
+époque  4 · train perte 2.494 · val : coup de Stockfish 36.9 % · value 0.432 · têtes aux 94.5 % · 315s
+Meilleure époque : 4 · sauvé : models/flair/flair-small-v2.pt
+==> 09:57:16 Réseau moyen (10x128, ~3 M paramètres) sur 2 M positions
+Réseau 10x128 : 3.15 M paramètres
+époque  1 · train perte 3.055 · val : coup de Stockfish 35.2 % · value 0.526 · têtes aux 93.1 % · 2071s
+époque  2 · train perte 2.523 · val : coup de Stockfish 37.7 % · value 0.551 · têtes aux 94.8 % · 2272s
+époque  3 · train perte 2.319 · val : coup de Stockfish 40.2 % · value 0.538 · têtes aux 95.5 % · 2065s
+époque  4 · train perte 2.167 · val : coup de Stockfish 40.7 % · value 0.376 · têtes aux 95.7 % · 2063s
+Meilleure époque : 4 · sauvé : models/flair/flair-medium-v2.pt

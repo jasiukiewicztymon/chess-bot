@@ -179,3 +179,19 @@ Le jeu de validation n'est pas le même qu'en v1 (annotations plus profondes), d
 
 Le réseau moyen n'a pas démarré : le Mac a perdu internet au moment où `uv` re-téléchargeait python-chess.
 Les lanceurs utilisent maintenant directement l'environnement déjà installé.
+
+**Réseau moyen v2** (10×128, 3,15 M paramètres), ~880 positions/s sur le M4, ~35 min par époque :
+35,2 % → 37,7 % → 40,2 % → **40,7 %** de coups de Stockfish, value 0,376.
+**Découverte 9 : avec assez de données, la taille paie enfin.** Avec 84 000 positions, un réseau 5× plus gros
+ne gagnait rien ; avec 2 M, un réseau 12× plus gros gagne 4 points sur le petit.
+
+**L'Elo, mesuré proprement** (Modal, 180 parties par version, Stockfish 19 à 1320 / 1600 / 1900) :
+
+| | Elo | IC 95 % |
+|---|---|---|
+| Flair v1 | 1431 | 1368 – 1493 |
+| **Flair v2** | **1883** | **1817 – 1952** |
+
+**Découverte 10 : +452 Elo pour environ 1 $ de calcul loué.** La v2 bat Stockfish limité à 1320 dans 59 parties sur 60
+et fait jeu égal avec Stockfish limité à 1900. L'objectif de la phase 1 (1600–1900) est atteint par le haut.
+Les mesures elles-mêmes ont coûté ~0,15 $ et 2 minutes, contre une soirée pour 10 parties sur le Mac.

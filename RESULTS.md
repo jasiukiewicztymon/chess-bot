@@ -1,5 +1,15 @@
 # Résultats
 
+## Résumé (15 décembre 2026)
+
+| Version | Réseaux | Données | Elo (IC 95 %) |
+|---|---|---|---|
+| kev-chess-0.8b seul | Qwen3.5-0.8B + LoRA | 10 000 positions | ~940 (430 – 1230), 10 parties |
+| **Flair v1** | 0,27 M + 1,5 M | 84 000 positions | **1431** (1368 – 1493), 180 parties |
+| **Flair v2** | 0,27 M + 3,15 M | 2 000 000 positions | **1883** (1817 – 1952), 180 parties |
+
+Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com). Détails en section 6.
+
 Toutes les mesures du 14 décembre 2026. Les fichiers bruts sont dans `results/`.
 
 ## 1. Réseaux Flair
@@ -91,3 +101,32 @@ Précautions :
 
 Le match « Flair + Kev en vérificateur » est trop lent sur Mac (Kev ~1,8 s par appel, appelé
 dans ~30 % des positions) pour donner un résultat ce soir. Il sera ajouté s'il se termine.
+
+<a id="elo-v2"></a>
+## 6. Phase 1 : Flair v1 contre Flair v2 (Modal, 180 parties chacun)
+
+Mêmes conditions pour les deux : Stockfish 19 limité par `UCI_Elo` à 1320, 1600 et 1900, 0,1 s par coup,
+60 parties par niveau (couleurs alternées), MCTS adaptatif 200 simulations, cascade brouillon → vérificateur,
+détection des mats en 1 et règle « en passant » corrigée. Un CPU Modal par partie.
+
+| Version | contre 1320 | contre 1600 | contre 1900 | Elo (IC 95 %) | ms/coup |
+|---|---|---|---|---|---|
+| v1 : `flair-small` + `flair-big` | 30 V · 10 N · 20 D (58 %) | 11 · 10 · 39 (27 %) | 2 · 13 · 45 (14 %) | **1431** (1368 – 1493) | ~400 |
+| v2 : `flair-small-v2` + `flair-medium-v2` | 59 · 0 · 1 (98 %) | 43 · 8 · 9 (78 %) | 25 · 11 · 24 (51 %) | **1883** (1817 – 1952) | ~370 |
+
+**+452 Elo** entre v1 et v2. Les deux mesures ont coûté ~0,15 $ et ~2 minutes chacune.
+Sur les 180 parties de la v2 : 161 finissent par un mat, 16 par une répétition, 3 par un pat ou un matériel insuffisant.
+
+La v2 change deux choses à la fois : 24× plus de données (et mieux annotées) **et** un vérificateur 2× plus gros.
+Indice que les données comptent le plus : le petit réseau seul passe de ~30 % à 36,9 % de coups de Stockfish
+à taille identique, et le réseau moyen (40,7 %) n'aurait pas battu le petit sans ces données (voir v1).
+
+Réseaux v2 (entraînés sur le GPU d'un MacBook Air M4) :
+
+| Réseau | Paramètres | Vitesse | Durée | Coup de Stockfish (val.) | Value |
+|---|---|---|---|---|---|
+| `flair-small-v2` | 0,27 M | ~5 000 pos/s | 4 × 5 min | 36,9 % | 0,432 |
+| `flair-medium-v2` | 3,15 M | ~880 pos/s | 4 × 35 min | 40,7 % | 0,376 |
+
+Le réseau v1 mesuré ici (1431) est plus fort que lors de la mesure sur Mac (≈1320 sur 10 parties) : les
+corrections (mats en 1, « en passant ») et l'échantillon 18× plus grand expliquent l'écart.

@@ -10,7 +10,11 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
-- **Flair (deux petits réseaux + recherche) joue à environ 1320 Elo** : 5 victoires et 5 défaites
+- **Flair v2 : 1883 Elo** (IC 95 % 1817 – 1952, 180 parties contre Stockfish 19 limité), **+452 Elo** sur la v1 (1431).
+  Ce qui a changé : 2 millions de positions annotées (~1 $ de CPU loué) et un réseau de 3 M paramètres entraîné
+  sur un MacBook Air. Voir [RESULTS.md](RESULTS.md#elo-v2).
+
+- *Première mesure (10 parties, avant corrections) :* **Flair joue à environ 1320 Elo** : 5 victoires et 5 défaites
   contre Stockfish 19 limité à 1320. **kev-chess-0.8b joué seul : environ 940 Elo.** Le petit moteur
   spécialisé, environ 450× plus léger (1,75 M contre 800 M paramètres), a environ 400 Elo d'avance. Échelle de Stockfish, ±250 Elo sur 10 parties.
 - **Kev apprend vraiment les échecs, sans rien oublier.** Après 10 000 positions (55 min de H100),
