@@ -27,16 +27,18 @@ image = (
     )
     .pip_install("chess>=1.11", "numpy")
     .pip_install("torch", index_url="https://download.pytorch.org/whl/cpu")
-    .add_local_file("flair/fetch_syzygy.py", "/opt/fetch_syzygy.py", copy=True)
-    .run_commands("python /opt/fetch_syzygy.py /syzygy")  # tables Syzygy 3-4-5 (~940 Mo), plusieurs miroirs
     .add_local_python_source("flair")
     .add_local_dir("models/flair", "/root/models/flair")  # les réseaux à tester doivent être dans models/flair/
     .add_local_dir("data/book", "/root/data/book")         # livres d'ouvertures (flair.modal_book)
 )
 CORE_HOUR, GIB_HOUR = 0.0473, 0.008
+# Les tables Syzygy sont dans le volume « flair-data » (/syzygy), envoyées depuis le Mac :
+#   python -m flair.fetch_syzygy data/syzygy && modal volume put flair-data data/syzygy /syzygy
+volume = modal.Volume.from_name("flair-data", create_if_missing=True)
+SYZYGY = "/data/syzygy"
 
 
-@app.function(image=image, cpu=1.0, memory=2048, timeout=1800, max_containers=64, retries=1)
+@app.function(image=image, cpu=1.0, memory=2048, timeout=1800, max_containers=64, retries=1, volumes={"/data": volume})
 def play(job):
     import torch
     torch.set_num_threads(1)
@@ -48,7 +50,7 @@ def play(job):
     evaluator = NetEvaluator("/root/" + job["net"], "cpu")
     if job.get("strong"):
         evaluator = CascadeEvaluator(evaluator, NetEvaluator("/root/" + job["strong"], "cpu"))
-    tb = Tablebase("/syzygy") if job.get("tablebase") else None
+    tb = Tablebase(SYZYGY) if job.get("tablebase") else None
     if tb:
         evaluator = TablebaseEvaluator(evaluator, tb)
     book = Book.load("/root/" + job["book"], seed=job["seed"]) if job.get("book") else None
@@ -62,10 +64,10 @@ def play(job):
             "ms_per_move": ms * 1000, "pgn": pgn, "seconds": time.time() - t, **stats}
 
 
-@app.function(image=image, cpu=0.25, memory=256, timeout=120)
+@app.function(image=image, cpu=0.25, memory=256, timeout=120, volumes={"/data": volume})
 def count_tables():
     import os
-    return len([f for f in os.listdir("/syzygy") if f.endswith(".rtbw")]) if os.path.isdir("/syzygy") else 0
+    return len([f for f in os.listdir(SYZYGY) if f.endswith(".rtbw")]) if os.path.isdir(SYZYGY) else 0
 
 
 @app.local_entrypoint()

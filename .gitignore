@@ -5,3 +5,4 @@ data/*.jsonl
 data/kev-modal/*.jsonl
 runs/
 .pytest_cache/
+data/syzygy/
