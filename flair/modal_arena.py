@@ -20,15 +20,20 @@ import modal
 app = modal.App("flair-arena")
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("git", "make", "g++", "curl")
+    .apt_install("git", "make", "g++", "curl", "wget")
     .run_commands(
         "git clone --depth 1 --branch sf_19 https://github.com/official-stockfish/Stockfish /sf",
         "cd /sf/src && make -j4 build ARCH=x86-64-avx2 && cp stockfish /usr/local/bin/stockfish",
     )
     .pip_install("chess>=1.11", "numpy")
     .pip_install("torch", index_url="https://download.pytorch.org/whl/cpu")
+    .run_commands(  # tables de finales Syzygy 3-4-5 pièces (~940 Mo), servies par Lichess
+        "mkdir -p /syzygy && cd /syzygy && wget -q -r -np -nd -e robots=off -A rtbw,rtbz "
+        "https://tablebase.lichess.ovh/tables/standard/3-4-5/ && test $(ls /syzygy/*.rtbw | wc -l) -ge 100",
+    )
     .add_local_python_source("flair")
     .add_local_dir("models/flair", "/root/models/flair")  # les réseaux à tester doivent être dans models/flair/
+    .add_local_dir("data/book", "/root/data/book")         # livres d'ouvertures (flair.modal_book)
 )
 CORE_HOUR, GIB_HOUR = 0.0473, 0.008
 
@@ -38,32 +43,42 @@ def play(job):
     import torch
     torch.set_num_threads(1)
     from flair.arena import Opponent, play_game
+    from flair.book import Book
     from flair.evaluator import CascadeEvaluator, NetEvaluator
+    from flair.tablebase import Tablebase, TablebaseEvaluator
 
     evaluator = NetEvaluator("/root/" + job["net"], "cpu")
     if job.get("strong"):
         evaluator = CascadeEvaluator(evaluator, NetEvaluator("/root/" + job["strong"], "cpu"))
+    tb = Tablebase("/syzygy") if job.get("tablebase") else None
+    if tb:
+        evaluator = TablebaseEvaluator(evaluator, tb)
+    book = Book.load("/root/" + job["book"], seed=job["seed"]) if job.get("book") else None
     opp = Opponent(job["opponent"], "/usr/local/bin/stockfish", job["movetime"])
-    t = time.time()
+    t, stats = time.time(), {}
     try:
-        score, sims, ms, pgn = play_game(evaluator, opp, job["white"], job["sims"], True)
+        score, sims, ms, pgn = play_game(evaluator, opp, job["white"], job["sims"], True, book=book, tablebase=tb, stats=stats)
     finally:
         opp.close()
     return {"opponent": job["opponent"], "white": job["white"], "score": score, "sims": sims,
-            "ms_per_move": ms * 1000, "pgn": pgn, "seconds": time.time() - t}
+            "ms_per_move": ms * 1000, "pgn": pgn, "seconds": time.time() - t, **stats}
 
 
 @app.local_entrypoint()
 def main(net: str, strong_net: str = "", ladder: str = "1320,1600,1900", games: int = 60, sims: int = 200,
-         movetime: float = 0.1, label: str = "flair", out_dir: str = "results/elo"):
+         movetime: float = 0.1, label: str = "flair", out_dir: str = "results/elo",
+         book: str = "", tablebase: bool = False):
     from flair.elo import estimate, score_diff
 
+    if book and (not book.startswith("data/book/") or not Path(book).exists()):
+        raise SystemExit(f"{book} : le livre doit être dans data/book/ (voir flair/modal_book.py)")
     for p in [net] + ([strong_net] if strong_net else []):
         if not p.startswith("models/flair/") or not Path(p).exists():
             raise SystemExit(f"{p} : les réseaux doivent être dans models/flair/ (ils sont envoyés avec l'image)")
     levels = [int(x) for x in ladder.split(",")]
     jobs = [{"net": net, "strong": strong_net or None, "opponent": f"elo:{lv}", "white": g % 2 == 0,
-             "sims": sims, "movetime": movetime} for lv in levels for g in range(games)]
+             "sims": sims, "movetime": movetime, "book": book or None, "tablebase": tablebase, "seed": lv * 1000 + g}
+            for lv in levels for g in range(games)]
     print(f"{len(jobs)} parties ({games} par niveau : {levels}) sur jusqu'à 64 conteneurs")
     t0, results, core_s = time.time(), [], 0.0
     for r in play.map(jobs, order_outputs=False):
@@ -82,9 +97,12 @@ def main(net: str, strong_net: str = "", ladder: str = "1320,1600,1900", games: 
         matches.append((lv, w, d, l))
         table.append({"opponent_elo": lv, "wins": w, "draws": d, "losses": l, "score": s, "elo_diff": round(score_diff(s)),
                       "avg_sims": sum(r["sims"] for r in rs) / max(1, len(rs)),
-                      "avg_ms_per_move": sum(r["ms_per_move"] for r in rs) / max(1, len(rs))})
+                      "avg_ms_per_move": sum(r["ms_per_move"] for r in rs) / max(1, len(rs)),
+                      "book_moves_per_game": sum(r.get("book_moves", 0) for r in rs) / max(1, len(rs)),
+                      "tablebase_moves_per_game": sum(r.get("tablebase_moves", 0) for r in rs) / max(1, len(rs))})
     elo, lo, hi = estimate(matches)
     summary = {"label": label, "net": net, "strong_net": strong_net or None, "sims": sims, "movetime": movetime,
+               "book": book or None, "tablebase": tablebase,
                "opponent": "Stockfish 19 UCI_LimitStrength", "games": len(results), "matches": table,
                "elo": elo, "elo_ci95": [lo, hi], "minutes": (time.time() - t0) / 60,
                "estimated_cost_usd": round(core_s / 3600 * (CORE_HOUR + 2 * GIB_HOUR), 2)}

@@ -48,14 +48,24 @@ def elo_diff(score: float) -> float:
     return -400 * math.log10(1 / s - 1)
 
 
-def play_game(evaluator, opp: Opponent, flair_white: bool, sims: int, adaptive: bool, max_plies: int = 300):
+def play_game(evaluator, opp: Opponent, flair_white: bool, sims: int, adaptive: bool, max_plies: int = 300,
+              book=None, tablebase=None, stats: dict | None = None):
+    """Joue une partie. book : livre d'ouvertures (flair.book) ; tablebase : tables de finales (flair.tablebase)."""
     board = chess.Board()
     mcts = MCTS(evaluator) if sims > 0 else None
     sims_used, moves_flair, t_flair = 0, 0, 0.0
+    stats = stats if stats is not None else {}
+    stats.setdefault("book_moves", 0)
+    stats.setdefault("tablebase_moves", 0)
     while not board.is_game_over(claim_draw=True) and board.ply() < max_plies:
         if (board.turn == chess.WHITE) == flair_white:
             t = time.perf_counter()
-            if mcts:
+            move = book.move(board) if book else None
+            if move is not None:
+                stats["book_moves"] += 1
+            elif tablebase is not None and (move := tablebase.best_move(board)) is not None:
+                stats["tablebase_moves"] += 1
+            elif mcts:
                 r = mcts.search(board, max_sims=sims, adaptive=adaptive)
                 move = r.move
                 sims_used += r.sims

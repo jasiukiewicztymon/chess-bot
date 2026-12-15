@@ -209,3 +209,41 @@ def test_elo_interval_shrinks_with_more_games():
     _, lo10, hi10 = estimate([(1320, 5, 0, 5)])
     _, lo100, hi100 = estimate([(1320, 50, 0, 50)])
     assert (hi100 - lo100) < (hi10 - lo10) / 2
+
+
+# ---------- livre d'ouvertures et tables de finales ----------
+
+def test_opening_moves_parses_pgn_with_comments():
+    from flair.book import opening_moves
+    text = "1. e4 { [%clk 0:03:00] } 1... c5 (1... e5 2. Nf3) 2. Nf3 $1 d6 3. d4 cxd4 4. Nxd4 Nf6 1-0"
+    out = opening_moves("1-0", text, max_ply=20)
+    assert [u for _, u, _ in out] == ["e2e4", "c7c5", "g1f3", "d7d6", "d2d4", "c5d4", "f3d4", "g8f6"]
+    assert [p for _, _, p in out][:2] == [1.0, 0.0]
+    assert opening_moves("*", text) == []
+
+
+def test_book_picks_only_solid_popular_moves():
+    from flair.book import Book
+    b = chess.Board()
+    key = Book.key(b)
+    book = Book({key: [["e2e4", 500, 0.54], ["d2d4", 400, 0.55], ["g2g4", 60, 0.38], ["a2a3", 5, 0.6]]}, seed=1)
+    picks = {book.move(chess.Board()).uci() for _ in range(200)}
+    assert picks == {"e2e4", "d2d4"}  # g4 trop mauvais, a3 trop rare
+    b.push_uci("e2e4")
+    assert book.move(b) is None  # position absente du livre
+
+
+def test_tablebase_best_move_wins_kqk(tmp_path):
+    from flair.tablebase import open_if_exists
+    tb = open_if_exists("/tmp/syzygy")
+    if tb is None:
+        pytest.skip("tables Syzygy absentes (/tmp/syzygy)")
+    b = chess.Board("8/8/8/8/8/2k5/8/KQ6 w - - 0 1")
+    assert tb.value(b) == 1.0
+    for _ in range(60):
+        if b.is_game_over():
+            break
+        b.push(tb.best_move(b))
+        if not b.is_game_over():
+            b.push(next(iter(b.legal_moves)))
+    assert b.is_checkmate()
