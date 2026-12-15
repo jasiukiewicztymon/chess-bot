@@ -8,6 +8,7 @@
 | **Flair v1** | 0,27 M + 1,5 M | 84 000 positions | **1431** (1368 – 1493), 180 parties |
 | **Flair v2** | 0,27 M + 3,15 M | 2 000 000 positions | **1883** (1817 – 1952) et **1931** (1870 – 1993), 2 × 180 parties |
 | Flair v2 + livre d'ouvertures | idem | idem | 1969 (1907 – 2031), 180 parties |
+| Flair v2 + livre + tables de finales | idem | idem | 1934 (1873 – 1996), 180 parties |
 
 Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com). Détails en section 6.
 

@@ -224,3 +224,20 @@ La v2 seule mesure 1931 ici contre 1883 la veille (autres adversaires : 1600 / 1
 
 **Réannotation** des 2 M positions de la phase 1 avec Stockfish 19 à 40 000 nœuds : 30 minutes, ~1,59 $,
 stockées dans le volume Modal (`/packed/c19`).
+
+**Tables de finales, enfin.** Lichess range maintenant les tables 3-4-5 dans deux dossiers
+(`3-4-5-wdl/` et `3-4-5-dtz/`) : l'ancien chemin `3-4-5/` répond 404. Téléchargées depuis le Mac
+(290 fichiers, 984 Mo, 73 s), envoyées dans le volume Modal.
+
+| Version (Stockfish 19 à 1600 / 1900 / 2200, 180 parties chacune) | Elo | IC 95 % | Coups du livre / partie | Coups des tables / partie |
+|---|---|---|---|---|
+| v2 seule | 1931 | 1870 – 1993 | — | — |
+| v2 + livre | 1969 | 1907 – 2031 | ~4,5 | — |
+| v2 + livre + tables | 1934 | 1873 – 1996 | ~4,4 | ~2,6 |
+
+**Découverte 12 : à ce niveau, ni le livre ni les tables ne changent la force de façon mesurable.**
+Les trois mesures sont dans la marge d'erreur l'une de l'autre (±60 Elo). Les tables ne servent que
+~2,6 coups par partie : Flair, déjà à ~1900, convertit lui-même la plupart de ses finales simples, et
+les parties se décident avant. Les outils « exacts » ne remplacent pas ce qui manque vraiment : la qualité
+du jugement en milieu de partie, c'est-à-dire les données et le réseau. On garde le livre et les tables
+(gratuits, et ils évitent des erreurs rares), mais l'effort va à l'étape B.

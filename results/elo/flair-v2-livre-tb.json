@@ -1,0 +1,56 @@
+{
+  "label": "flair-v2-livre-tb",
+  "net": "models/flair/flair-small-v2.pt",
+  "strong_net": "models/flair/flair-medium-v2.pt",
+  "sims": 200,
+  "movetime": 0.1,
+  "book": "data/book/elite.json.gz",
+  "tablebase": true,
+  "opponent": "Stockfish 19 UCI_LimitStrength",
+  "games": 180,
+  "matches": [
+    {
+      "opponent_elo": 1600,
+      "wins": 38,
+      "draws": 9,
+      "losses": 13,
+      "score": 0.7083333333333334,
+      "elo_diff": 154,
+      "avg_sims": 141.8587844807307,
+      "avg_ms_per_move": 345.96160817035604,
+      "book_moves_per_game": 4.216666666666667,
+      "tablebase_moves_per_game": 1.2833333333333334
+    },
+    {
+      "opponent_elo": 1900,
+      "wins": 29,
+      "draws": 15,
+      "losses": 16,
+      "score": 0.6083333333333333,
+      "elo_diff": 76,
+      "avg_sims": 137.6876039401305,
+      "avg_ms_per_move": 338.41451117293315,
+      "book_moves_per_game": 4.35,
+      "tablebase_moves_per_game": 3.4833333333333334
+    },
+    {
+      "opponent_elo": 2200,
+      "wins": 8,
+      "draws": 18,
+      "losses": 34,
+      "score": 0.2833333333333333,
+      "elo_diff": -161,
+      "avg_sims": 135.15097700458372,
+      "avg_ms_per_move": 322.09527089243585,
+      "book_moves_per_game": 4.6,
+      "tablebase_moves_per_game": 2.8666666666666667
+    }
+  ],
+  "elo": 1934,
+  "elo_ci95": [
+    1873,
+    1996
+  ],
+  "minutes": 1.701149010658264,
+  "estimated_cost_usd": 0.07
+}
