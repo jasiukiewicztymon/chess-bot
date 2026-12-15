@@ -27,12 +27,8 @@ image = (
     )
     .pip_install("chess>=1.11", "numpy")
     .pip_install("torch", index_url="https://download.pytorch.org/whl/cpu")
-    .run_commands(  # tables de finales Syzygy 3-4-5 pièces (145 tables x 2 fichiers, ~940 Mo), servies par Lichess
-        "mkdir -p /syzygy && cd /syzygy && python -c \"import chess.syzygy as s; "
-        "print('\\n'.join(f'{n}.{e}' for n in s.tablenames(piece_count=5) for e in ('rtbw', 'rtbz')))\" "
-        "| xargs -P 8 -I{} wget -q https://tablebase.lichess.ovh/tables/standard/3-4-5/{}",
-        "test $(ls /syzygy/*.rtbw | wc -l) -eq 145 && test $(ls /syzygy/*.rtbz | wc -l) -eq 145 && du -sh /syzygy",
-    )
+    .add_local_file("flair/fetch_syzygy.py", "/opt/fetch_syzygy.py", copy=True)
+    .run_commands("python /opt/fetch_syzygy.py /syzygy")  # tables Syzygy 3-4-5 (~940 Mo), plusieurs miroirs
     .add_local_python_source("flair")
     .add_local_dir("models/flair", "/root/models/flair")  # les réseaux à tester doivent être dans models/flair/
     .add_local_dir("data/book", "/root/data/book")         # livres d'ouvertures (flair.modal_book)
@@ -66,6 +62,12 @@ def play(job):
             "ms_per_move": ms * 1000, "pgn": pgn, "seconds": time.time() - t, **stats}
 
 
+@app.function(image=image, cpu=0.25, memory=256, timeout=120)
+def count_tables():
+    import os
+    return len([f for f in os.listdir("/syzygy") if f.endswith(".rtbw")]) if os.path.isdir("/syzygy") else 0
+
+
 @app.local_entrypoint()
 def main(net: str, strong_net: str = "", ladder: str = "1320,1600,1900", games: int = 60, sims: int = 200,
          movetime: float = 0.1, label: str = "flair", out_dir: str = "results/elo",
@@ -77,6 +79,11 @@ def main(net: str, strong_net: str = "", ladder: str = "1320,1600,1900", games: 
     for p in [net] + ([strong_net] if strong_net else []):
         if not p.startswith("models/flair/") or not Path(p).exists():
             raise SystemExit(f"{p} : les réseaux doivent être dans models/flair/ (ils sont envoyés avec l'image)")
+    if tablebase:
+        n_tables = count_tables.remote()
+        print(f"Tables de finales disponibles : {n_tables}/145")
+        if n_tables < 100:
+            raise SystemExit("Trop peu de tables de finales téléchargées : test avec --tablebase annulé.")
     levels = [int(x) for x in ladder.split(",")]
     jobs = [{"net": net, "strong": strong_net or None, "opponent": f"elo:{lv}", "white": g % 2 == 0,
              "sims": sims, "movetime": movetime, "book": book or None, "tablebase": tablebase, "seed": lv * 1000 + g}
