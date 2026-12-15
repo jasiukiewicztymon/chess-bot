@@ -158,7 +158,24 @@ pour servir de vérificateur pendant la recherche : le match « Flair + Kev » n
 
 ## 15 décembre — Phase 1 : 2 millions de positions
 
-Génération sur Modal (64 CPU, Stockfish 15.1 de Debian à 25 000 nœuds par position) :
+Génération sur Modal (64 CPU, Stockfish du paquet Debian — très probablement 15.1, pas la 19 — à 25 000 nœuds par position, soit une profondeur d'environ 10 à 12 coups) :
 **2 000 000 positions en ~17 minutes, ~1,00 $** (estimation : 31 min et 1,80 $). Quelques conteneurs
 ont été interrompus par Modal (« preemption ») et relancés automatiquement : aucune position perdue.
 Format compact : 345 Mo, 172 octets par position, converti en 50 secondes.
+
+**Petit réseau v2** (même taille que la v1 : 4×48, 0,27 M paramètres), 4 époques sur le GPU du Mac M4,
+~5 000 positions/s, ~5 min 20 par époque :
+
+| Époque | Coup de Stockfish (validation) | Value |
+|---|---|---|
+| 1 | 33,5 % | 0,550 |
+| 2 | 35,4 % | 0,494 |
+| 3 | 36,5 % | 0,446 |
+| 4 | **36,9 %** | **0,432** |
+
+**Découverte 8 : les données paient.** Le même petit réseau passe de ~30 % à 36,9 %, et sa value
+s'améliore nettement (0,81 → 0,43). Il progressait encore à la 4e époque : il n'a pas fini d'apprendre.
+Le jeu de validation n'est pas le même qu'en v1 (annotations plus profondes), donc seul l'Elo tranchera.
+
+Le réseau moyen n'a pas démarré : le Mac a perdu internet au moment où `uv` re-téléchargeait python-chess.
+Les lanceurs utilisent maintenant directement l'environnement déjà installé.
