@@ -336,3 +336,29 @@ En parties, à 200 simulations : **2249** (2187 – 2310) contre 2223 pour la v3
 **Découverte 19 : le grand réseau a fait le tour de ses 6 M positions.** Les prochains Elo viendront de données
 nouvelles (plus de positions, ou des parties de Flair contre lui-même), ou de plus de calcul par coup —
 pas de nouvelles époques sur les mêmes données. La v3b reste le grand réseau par défaut : un peu meilleure, jamais pire.
+
+## 15 décembre (nuit) — Grand réseau partout, profil, premier match sur le Mac, et la recherche en Rust
+
+**Grand réseau partout.** Sur le Neural Engine, se passer du petit réseau va *plus vite* que la cascade
+(2 217 contre 2 107 simulations/s, lots de 256) : un seul appel au lieu de deux. Et chaque position est jugée par le
+meilleur réseau. La cascade, utile quand le grand réseau coûtait cher, n'a plus de raison d'être sur Mac.
+
+**Profil** (les deux réseaux sur le Neural Engine) : hors chargement des modèles, le réseau ne prend plus que ~0,4 s
+sur ~3 s. Le reste, c'est python-chess : jouer les coups (`push`), générer les coups légaux, tester les échecs (mat en 1).
+**Découverte 20 : une fois le réseau accéléré, c'est le code de la recherche qui freine.**
+
+**Premier match sur le Mac** (`flair-uci`, Neural Engine, cascade, 1 s par coup ; Stockfish limité à 0,1 s/coup) :
+4 V / 3 N / 3 D contre 2200, 3 V / 5 N / 2 D contre 2500 → **2392** (2225 – 2562). Seulement 20 parties : la marge
+est large. Prudence aussi : Stockfish tourne ici sur le processeur du M4, plus rapide que les serveurs Modal, et
+joue donc probablement un peu au-dessus de son `UCI_Elo`.
+
+**La recherche en Rust** (`rust/flair_core`, PyO3 + shakmaty) : même algorithme que `flair/mcts.py`, mais coups,
+encodage et arbre en Rust ; seul le réseau reste en Python. Encodage et indices de coups vérifiés identiques à
+Python sur 300 positions aléatoires. Sur le serveur de développement (2 cœurs) :
+
+| | Python | Rust |
+|---|---|---|
+| recherche seule (réseau factice) | 3 375 sims/s | **255 718 sims/s** (×75) |
+| avec le petit réseau sur processeur | 2 316 sims/s | **9 415 sims/s** (×4) |
+
+Sur le Mac, le plafond devient celui du Neural Engine (~8 800 positions/s pour le grand réseau).

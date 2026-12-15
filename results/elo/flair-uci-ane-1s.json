@@ -1,0 +1,24 @@
+{
+  "label": "flair-uci-ane-1s",
+  "movetime": 1.0,
+  "sf_movetime": 0.1,
+  "matches": [
+    {
+      "opponent_elo": 2200,
+      "wins": 4,
+      "draws": 3,
+      "losses": 3
+    },
+    {
+      "opponent_elo": 2500,
+      "wins": 3,
+      "draws": 5,
+      "losses": 2
+    }
+  ],
+  "elo": 2392,
+  "elo_ci95": [
+    2225,
+    2562
+  ]
+}

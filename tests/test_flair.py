@@ -324,3 +324,57 @@ def test_uci_engine_answers_with_a_legal_move():
     for m in ["e2e4", "e7e5", "g1f3"]:
         board.push_uci(m)
     assert chess.Move.from_uci(best) in board.legal_moves
+
+
+def _random_boards(n=300, seed=1):
+    import random
+
+    import chess
+
+    rng = random.Random(seed)
+    out = []
+    for _ in range(n):
+        b = chess.Board()
+        for _ in range(rng.randrange(0, 80)):
+            moves = list(b.legal_moves)
+            if not moves:
+                break
+            b.push(rng.choice(moves))
+        out.append(b)
+    return out
+
+
+def test_rust_encoding_matches_python():
+    import numpy as np
+    import pytest
+
+    flair_core = pytest.importorskip("flair_core")
+    from flair.encode import board_planes, legal_moves_and_indices
+
+    for b in _random_boards():
+        moves = [m.uci() for m in b.move_stack]
+        start = b.root().fen()
+        assert np.array_equal(flair_core.encode(start, moves), board_planes(b)), b.fen()
+        py = {m.uci(): int(i) for m, i in zip(*legal_moves_and_indices(b))}
+        assert dict(flair_core.legal_indices(start, moves)) == py, b.fen()
+
+
+def test_rust_search_finds_mate_and_plays_legal_moves():
+    import pytest
+
+    pytest.importorskip("flair_core")
+    import chess
+
+    from flair.evaluator import NetEvaluator
+    from flair.fast import FastMCTS
+
+    m = FastMCTS(NetEvaluator("models/flair/flair-small-v3.pt"), batch=16)
+    b = chess.Board()
+    for u in ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"]:
+        b.push_uci(u)
+    assert m.search(b, 200).move == chess.Move.from_uci("h5f7")
+    for b in _random_boards(20, seed=2):
+        if b.is_game_over():
+            continue
+        r = m.search(b, 64)
+        assert r.move in b.legal_moves

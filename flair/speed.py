@@ -26,6 +26,18 @@ FENS = [
 ]
 
 
+def run_rust(device, batch, sims, net):
+    from .fast import FastMCTS
+
+    ev = make_evaluator(net, device)
+    FastMCTS(ev, batch=batch).search(chess.Board(FENS[0]), 64, adaptive=False)  # échauffement
+    done, t = 0, time.perf_counter()
+    for fen in FENS:
+        done += FastMCTS(ev, batch=batch).search(chess.Board(fen), sims, adaptive=False).sims
+    dt = time.perf_counter() - t
+    return done / dt, dt / len(FENS), 1.0
+
+
 def run(small_device, strong_device, batch, sims, net, strong, critical=0.5, confidence=0.2, half=False, large_only=False):
     small = make_evaluator(strong if large_only else net, small_device, half=half)
     ev = small
@@ -89,6 +101,14 @@ def main():
             configs.append((f"petit + grand Neural Engine, lots de {b}", dict(small_device="ane", strong_device="ane", batch=b), 1))
         for b in (64, 128, 256):
             configs.append((f"grand réseau seul (partout), Neural Engine, lots de {b}", dict(small_device="ane", strong_device="ane", batch=b, large_only=True), 1))
+    from .fast import available as rust_available
+
+    if rust_available():
+        dev = "ane" if ane else "mps" if mps else "cpu"
+        for b in (64, 128, 256):
+            configs.append((f"RUST : grand réseau partout ({dev}), lots de {b}", dict(rust=True, device=dev, batch=b), 1 if dev != "cpu" else 4))
+    else:
+        print("(recherche Rust non compilée : pas de test Rust)")
     if args.all:
         best = ("ane", "ane") if ane else ("cpu", "mps") if mps else ("cpu", "cpu")
         for crit, conf in ((0.5, 0.2), (0.5, 0.15), (0.5, 0.12), (0.5, 0.1)):
@@ -97,7 +117,10 @@ def main():
     for name, kw, threads in configs:
         torch.set_num_threads(threads)
         try:
-            rate, per_move, share = run(sims=args.sims, net=args.net, strong=args.strong_net or None, **kw)
+            if kw.pop("rust", False):
+                rate, per_move, share = run_rust(sims=args.sims, net=args.strong_net, **kw)
+            else:
+                rate, per_move, share = run(sims=args.sims, net=args.net, strong=args.strong_net or None, **kw)
             print(f"{name:<52} {rate:>13,.0f} {per_move:>11.2f} {share:>12.0%}", flush=True)
         except Exception as e:  # une configuration qui échoue ne doit pas arrêter les autres
             print(f"{name:<52} échec : {type(e).__name__}: {str(e)[:80]}", flush=True)

@@ -12,5 +12,5 @@ echo "== Core ML contre PyTorch : précision et vitesse brute du grand réseau =
 "$PY" -m flair.coreml check --net models/flair/flair-large-v3.pt --units CPU_AND_NE
 echo "== Vitesse de la recherche =="
 "$PY" -m flair.speed
-} 2>&1 | grep -v -E "Failed to load|ops/s|passes/s|SyntaxWarning|n_bits|scikit|has not been tested" | tee runs/vitesse_ane.log
+} 2>&1 | grep --line-buffered -v -E "Failed to load|ops/s|passes/s|SyntaxWarning|n_bits|scikit|has not been tested" | tee runs/vitesse_ane.log
 echo "Terminé. Tu peux fermer cette fenêtre."

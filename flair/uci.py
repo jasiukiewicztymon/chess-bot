@@ -23,6 +23,8 @@ import torch
 from .book import Book
 from .coreml import make_evaluator
 from .evaluator import CascadeEvaluator
+from .fast import FastMCTS
+from .fast import available as rust_available
 from .mcts import MCTS
 from .tablebase import TablebaseEvaluator, open_if_exists
 
@@ -58,6 +60,8 @@ def default_options():
         "Book": os.path.join(ROOT, "data/book/elite.json.gz"),
         "SyzygyPath": os.path.join(ROOT, "data/syzygy"),
         "OwnBook": True,
+        # recherche en Rust (rust/flair_core) si elle est compilée : grand réseau partout, sans cascade
+        "RustSearch": True,
         "MaxSims": 0,  # 0 = selon le temps ; sinon nombre fixe de simulations par coup
         "MoveOverhead": 100,  # ms gardées en réserve à chaque coup (latence de l'interface)
     }
@@ -87,6 +91,15 @@ class Engine:
         if self.loaded:
             return
         torch.set_num_threads(int(self.opts["Threads"]))
+        self.book = Book.load(self.opts["Book"]) if self.opts["OwnBook"] and os.path.exists(self.opts["Book"]) else None
+        self.tb = open_if_exists(self.opts["SyzygyPath"])
+        if self.opts["RustSearch"] and rust_available():
+            strong = self.opts["StrongNet"] if self.opts["StrongNet"] and os.path.exists(self.opts["StrongNet"]) else self.opts["SmallNet"]
+            self.mcts = FastMCTS(make_evaluator(strong, self.opts["StrongDevice"]), batch=int(self.opts["Batch"]))
+            self.mcts.search(chess.Board(), 64, adaptive=False)  # échauffement
+            self.mcts.clear()
+            self.loaded = True
+            return
         small = make_evaluator(self.opts["SmallNet"], self.opts["SmallDevice"])
         ev = small
         if self.opts["StrongNet"] and os.path.exists(self.opts["StrongNet"]):
@@ -216,6 +229,8 @@ class Engine:
                 self.loaded = False
         elif cmd == "ucinewgame":
             if self.loaded:
+                if hasattr(self.mcts, "clear"):
+                    self.mcts.clear()
                 self.mcts.root = None
             self.board = chess.Board()
         elif cmd == "position":
