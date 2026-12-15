@@ -10,8 +10,8 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
-- **Flair v3 : 2223 Elo à 200 simulations par coup, 2571 Elo à 1 600** (IC 95 % 2500 – 2647), contre Stockfish 19 limité.
-  Progression : v1 1431 → v2 ~1930 → v3 2223 → **v3 avec plus de calcul 2571**, pour une quinzaine de dollars de calcul loué.
+- **Flair v3 : 2223 Elo à 200 simulations par coup, 2606 Elo à 1 600** (IC 95 % 2557 – 2655, 360 parties), contre Stockfish 19 limité.
+  Progression : v1 1431 → v2 ~1930 → v3 2223 → **v3 avec plus de calcul ~2600**, pour une quinzaine de dollars de calcul loué.
   Voir [RESULTS.md](RESULTS.md#elo-v3).
 - **Les « experts » ajoutés à la main (menace, phases de jeu), le livre et les tables de finales n'apportent rien de mesurable** :
   avec 6 M positions, le réseau apprend déjà seul ce qu'ils lui donnent.
@@ -108,7 +108,7 @@ Options UCI : `SmallNet`, `StrongNet`, `SmallDevice`, `StrongDevice`, `Batch` (6
 `movestogo`, `nodes`, `infinite`, `stop`.
 
 Sur un MacBook Air M4, la recherche tourne à ~1 100–1 300 simulations/s : 1 600 simulations, le réglage mesuré
-à ~2570 Elo sur Modal, prennent environ 1,3 s. Pour mesurer la force réelle sur la machine :
+à ~2600 Elo sur Modal, prennent environ 1,3 s. Pour mesurer la force réelle sur la machine :
 
 ```bash
 python -m flair.uci_match --elo 2200 2500 --games 10 --movetime 1.0
