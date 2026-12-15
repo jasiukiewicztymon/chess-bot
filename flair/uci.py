@@ -45,7 +45,7 @@ def default_options():
     ane = _has_coreml()
     return {
         "SmallNet": os.path.join(ROOT, "models/flair/flair-small-v3.pt"),
-        "StrongNet": os.path.join(ROOT, "models/flair/flair-large-v3.pt"),
+        "StrongNet": os.path.join(ROOT, "models/flair/flair-large-v3b.pt"),
         # Mac M4 : les deux réseaux sur le Neural Engine, lots de 128 = 1 940 simulations/s (contre 907 en PyTorch)
         "SmallDevice": "ane" if ane else "cpu",
         "StrongDevice": "ane" if ane else gpu,

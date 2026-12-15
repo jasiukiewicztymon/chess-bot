@@ -49,7 +49,7 @@ def run(small_device, strong_device, batch, sims, net, strong, critical=0.5, con
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--net", default="models/flair/flair-small-v3.pt")
-    ap.add_argument("--strong-net", default="models/flair/flair-large-v3.pt")
+    ap.add_argument("--strong-net", default="models/flair/flair-large-v3b.pt")
     ap.add_argument("--sims", type=int, default=800)
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--profile", action="store_true", help="profil détaillé de la meilleure configuration Neural Engine")

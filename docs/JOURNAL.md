@@ -328,3 +328,11 @@ moins souvent (seuil de confiance 0,2 → 0,1) n'accélère plus que de ~25 % : 
 Le goulot d'étranglement devient le code Python (génération des coups, encodage, arbre) : c'est maintenant
 qu'une recherche en Rust, ou un processeur et un Neural Engine qui travaillent en parallèle, deviennent rentables.
 `flair-uci` utilise désormais le Neural Engine par défaut sur Mac.
+
+## 15 décembre (soir) — v3b : plus d'époques, presque rien de plus
+
+Le grand réseau repris pour 3 époques (lr 5e-4, 35 min, ~0,83 $) : coup de Stockfish 43,5 → 44,4 %, value 0,329 → 0,316.
+En parties, à 200 simulations : **2249** (2187 – 2310) contre 2223 pour la v3. +26, dans le bruit.
+**Découverte 19 : le grand réseau a fait le tour de ses 6 M positions.** Les prochains Elo viendront de données
+nouvelles (plus de positions, ou des parties de Flair contre lui-même), ou de plus de calcul par coup —
+pas de nouvelles époques sur les mêmes données. La v3b reste le grand réseau par défaut : un peu meilleure, jamais pire.

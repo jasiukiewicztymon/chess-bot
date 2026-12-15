@@ -146,6 +146,7 @@ Données : 2 M positions de la phase 1 réannotées + 4 M nouvelles, toutes par 
 |---|---|---|---|---|---|
 | `flair-small-v3` | 0,27 M | 4 | 38,7 % | 0,393 | 9 min, ~0,22 $ |
 | `flair-large-v3` | 5,82 M | 3 (4e interrompue) | 43,5 % | 0,329 | ~73 min, ~1,75 $ |
+| `flair-large-v3b` | 5,82 M | v3 + 3 (lr 5e-4) | 44,4 % | 0,316 | 35 min, ~0,83 $ |
 
 Elo (Stockfish 19 limité, 0,1 s/coup, 60 parties par niveau, petit v3 + grand v3 en cascade, MCTS 200 sims,
 livre d'ouvertures + tables de finales) :
@@ -154,7 +155,12 @@ livre d'ouvertures + tables de finales) :
 |---|---|---|---|---|
 | 35 V · 10 N · 15 D (67 %) | 24 · 14 · 22 (52 %) | 10 · 26 · 24 (38 %) | **2223** (2162 – 2284) | ~425 |
 
-**+290 Elo sur la v2** (~1930), pour ~5,50 $ de calcul loué. 130 parties sur 180 finissent par un mat, 41 par une répétition.
+**+290 Elo sur la v2** (~1930), pour ~5,50 $ de calcul loué.
+
+**v3b** (grand réseau entraîné 3 époques de plus, mêmes données, même réglage à 200 simulations) :
+33 · 14 · 13 (67 %) contre 1900, 29 · 15 · 16 (61 %) contre 2200, 14 · 16 · 30 (37 %) contre 2500 →
+**2249** (2187 – 2310), soit +26 sur la v3 : dans la marge d'erreur. Plus d'entraînement sur les mêmes données
+n'apporte presque plus rien. 130 parties sur 180 finissent par un mat, 41 par une répétition.
 
 ## 8. Plus de calcul par coup (15 décembre, nuit)
 
