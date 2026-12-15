@@ -298,3 +298,29 @@ def test_train_with_experts(tmp_path):
     ev = NetEvaluator(str(out))
     e = ev.evaluate([chess.Board()])[0]
     assert len(e.moves) == 20 and abs(e.priors.sum() - 1) < 1e-5
+
+
+def test_uci_engine_answers_with_a_legal_move():
+    import io
+    import time
+
+    import chess
+
+    from flair.uci import Engine
+
+    out = io.StringIO()
+    e = Engine(out=out)
+    e.opts["StrongNet"] = ""
+    e.opts["OwnBook"] = False
+    e.opts["SyzygyPath"] = "/nonexistent"
+    e.opts["Batch"] = 8
+    for line in ["uci", "isready", "position startpos moves e2e4 e7e5 g1f3", "go nodes 64"]:
+        e.handle(line)
+    e.thread.join(timeout=60)
+    lines = out.getvalue().splitlines()
+    assert "uciok" in lines and "readyok" in lines
+    best = [l for l in lines if l.startswith("bestmove")][-1].split()[1]
+    board = chess.Board()
+    for m in ["e2e4", "e7e5", "g1f3"]:
+        board.push_uci(m)
+    assert chess.Move.from_uci(best) in board.legal_moves

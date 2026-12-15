@@ -85,7 +85,7 @@ tests/                   15 tests (pytest)
 brew install stockfish                      # ou apt install stockfish
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
-python -m pytest -q                         # 15 tests, ~3 s
+python -m pytest -q                         # 27 tests, ~20 s
 
 # jouer Flair contre Stockfish bridé
 python -m flair.arena --net models/flair/flair-small.pt --strong_net models/flair/flair-big.pt \
@@ -95,6 +95,23 @@ python -m flair.arena --net models/flair/flair-small.pt --strong_net models/flai
 for f in data/positions_*.jsonl.gz; do gunzip -kf "$f"; done
 python -m flair.bench --data data/positions_b.jsonl --net models/flair/flair-small.pt \
   --strong_net models/flair/flair-big.pt --n 800 --sims 160 --confidence 0.35 0.2 0.1
+```
+
+### Comme moteur UCI (interface d'échecs, Mac)
+
+`flair-uci` lance Flair v3 comme moteur UCI : petit réseau sur le processeur, grand réseau sur le GPU Apple
+(MPS), livre d'ouvertures et tables de finales Syzygy (`data/syzygy`, téléchargées par `python -m flair.fetch_syzygy`).
+Dans **En Croissant**, **Cute Chess** ou **Banksia** : « ajouter un moteur » → choisir le fichier `flair-uci`.
+
+Options UCI : `SmallNet`, `StrongNet`, `SmallDevice`, `StrongDevice`, `Batch` (64), `Threads`, `Book`, `OwnBook`,
+`SyzygyPath`, `MaxSims` (0 = selon la pendule), `MoveOverhead`. Gestion du temps : `movetime`, `wtime/btime/winc/binc`,
+`movestogo`, `nodes`, `infinite`, `stop`.
+
+Sur un MacBook Air M4, la recherche tourne à ~1 100–1 300 simulations/s : 1 600 simulations, le réglage mesuré
+à ~2570 Elo sur Modal, prennent environ 1,3 s. Pour mesurer la force réelle sur la machine :
+
+```bash
+python -m flair.uci_match --elo 2200 2500 --games 10 --movetime 1.0
 ```
 
 ### Avec Kev

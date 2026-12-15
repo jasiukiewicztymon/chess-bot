@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass, field
 
 import chess
@@ -91,7 +92,10 @@ class MCTS:
 
     # ---------- recherche ----------
     def search(self, board: chess.Board, max_sims: int = 200, adaptive: bool = True, min_sims: int = 16,
-               easy_share: float = 0.92, critical_bonus: float = 2.0) -> SearchResult:
+               easy_share: float = 0.92, critical_bonus: float = 2.0, deadline: float | None = None,
+               stop=None, on_batch=None) -> SearchResult:
+        """deadline : heure (time.perf_counter) à ne pas dépasser ; stop : fonction qui renvoie True pour arrêter ;
+        on_batch(root, sims) : appelée après chaque lot (pour afficher la progression)."""
         if board.is_game_over():
             raise ValueError("la partie est terminée dans cette position : aucun coup à chercher")
         if self.root is None or self.root_key != board._transposition_key():
@@ -145,6 +149,10 @@ class MCTS:
                 for n in reversed(path):
                     n.W += 1.0 + sign * v
                     sign = -sign
+            if on_batch is not None:
+                on_batch(root, sims)
+            if (deadline is not None and time.perf_counter() >= deadline) or (stop is not None and stop()):
+                break
             if adaptive and sims >= min_sims:
                 visits = sorted((c.N for c in root.children.values()), reverse=True)
                 top, second = visits[0], (visits[1] if len(visits) > 1 else 0)

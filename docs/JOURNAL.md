@@ -284,3 +284,19 @@ Le calcul en bfloat16 + lots de 2048 a fait passer le petit réseau à ~62 000 p
 simulations, +93 de plus à 1 600. Les gains diminuent à chaque doublement (comme pour tous les moteurs), mais restent
 grands. Une recherche bien plus rapide (Rust, réseau évalué par lots) permettrait ces budgets à cadence raisonnable.
 Réserve : Flair utilise ici jusqu'à ~2,8 s par coup contre 0,1 s pour Stockfish limité.
+
+## 15 décembre (nuit) — Où part le temps, et Flair comme moteur UCI
+
+**Profil d'une recherche** (v3, cascade) : grand réseau 69 % du temps, petit réseau 21 %, la recherche Python ~10 %.
+**Découverte 16 : réécrire la recherche en Rust ne gagnerait presque rien.** Le temps part dans les réseaux ;
+c'est là qu'il faut accélérer (GPU, lots, Neural Engine), pas dans l'arbre.
+
+**Vitesse sur le MacBook Air M4** (`python -m flair.speed`, 800 simulations) : processeur 1 cœur 539 sims/s ;
+4 cœurs et lots de 32 : 818 ; petit réseau sur le processeur + grand réseau sur le GPU (MPS), lots de 64 : 1 119 ;
+lots de 128 : **1 273**. Le float16 n'aide pas. 1 600 simulations (~2570 Elo mesurés) tiennent donc en ~1,3 s par coup.
+
+D'où **`flair-uci`** : Flair v3 comme moteur UCI, utilisable dans n'importe quelle interface d'échecs, avec gestion
+de la pendule, livre, tables Syzygy, réutilisation de l'arbre entre les coups et arrêt sur `stop`.
+`python -m flair.uci_match` mesure sa force réelle sur la machine, à cadence réelle.
+Piège rencontré : le mode « sans gradient » de PyTorch est propre à chaque thread ; la recherche lancée dans un thread
+UCI doit le réactiver (`torch.inference_mode()`).

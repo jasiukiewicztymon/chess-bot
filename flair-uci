@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Lanceur du moteur UCI Flair, à donner à une interface d'échecs (En Croissant, Cute Chess, Arena…).
+# Utilise le Python du dépôt Kev s'il existe (../kev/.venv), sinon python3.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+PY="$(dirname "$DIR")/kev/.venv/bin/python"
+[ -x "$PY" ] || PY=python3
+cd "$DIR" && exec "$PY" -m flair.uci
