@@ -362,3 +362,28 @@ Python sur 300 positions aléatoires. Sur le serveur de développement (2 cœurs
 | avec le petit réseau sur processeur | 2 316 sims/s | **9 415 sims/s** (×4) |
 
 Sur le Mac, le plafond devient celui du Neural Engine (~8 800 positions/s pour le grand réseau).
+
+## 16 décembre (nuit) — Flair en Rust sur le MacBook Air : ~2850 à 1 s par coup
+
+Vitesse (800 simulations, Neural Engine) : recherche Python, grand réseau partout, lots de 256 : 2 408 sims/s ;
+**recherche Rust : 7 003 / 6 772 / 7 657 sims/s** (lots de 64 / 128 / 256), proche du plafond du Neural Engine (~8 800).
+
+Match (`flair-uci`, Rust + Neural Engine, grand réseau v3b partout, lots de 128, 1 s par coup ;
+Stockfish 19 limité, 0,1 s par coup, sur le même Mac) :
+
+| contre 2200 | contre 2500 | contre 2800 | **Elo (IC 95 %)** |
+|---|---|---|---|
+| 10 V · 0 N · 0 D | 10 V · 0 N · 0 D | 1 V · 7 N · 2 D (45 %) | **2859** (2690 – 3052) |
+
+Même réglage avec la recherche Python et la cascade : **2392** (2225 – 2562). **+~470 Elo** à temps égal,
+uniquement par la vitesse (×3,5 simulations) et le grand réseau partout.
+
+Vérification (`flair.check_games`) : **0 coup illégal** sur 30 parties ; 21 victoires de Flair par mat, 2 défaites par mat,
+7 nulles ; 62 coups en moyenne ; ouvertures et parties normales à la relecture.
+
+**Découverte 21 : à temps égal, la vitesse de la recherche valait plus que tout le reste.** Mêmes réseaux, mêmes données :
+~470 Elo gagnés en ne changeant que la façon de calculer.
+
+Réserves : 30 parties seulement (marge de ±180) ; Flair a 10 fois plus de temps par coup que Stockfish limité ;
+l'échelle `UCI_Elo` n'est pas l'Elo humain ni celui des listes de moteurs. Prochaine mesure utile : plus de parties,
+et contre Stockfish 3000+ ou à temps égal.

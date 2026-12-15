@@ -10,6 +10,8 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
+- **Sur un MacBook Air M4 (recherche Rust + Neural Engine) : ~2860 Elo à 1 s par coup** (IC 95 % 2690 – 3052, 30 parties ;
+  10/10 contre Stockfish 2200 et 2500, 45 % contre 2800).
 - **Flair v3 : 2223 Elo à 200 simulations par coup, 2606 Elo à 1 600** (IC 95 % 2557 – 2655, 360 parties), contre Stockfish 19 limité.
   Progression : v1 1431 → v2 ~1930 → v3 2223 → **v3 avec plus de calcul ~2600**, pour une quinzaine de dollars de calcul loué.
   Voir [RESULTS.md](RESULTS.md#elo-v3).

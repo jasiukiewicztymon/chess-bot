@@ -44,6 +44,8 @@ def main():
                         move = flair.play(board, chess.engine.Limit(time=args.movetime)).move
                     else:
                         move = sf.play(board, chess.engine.Limit(time=args.sf_movetime)).move
+                    if move not in board.legal_moves:  # garde-fou : un coup illégal invaliderait le match
+                        raise RuntimeError(f"coup illégal {move.uci()} dans {board.fen()}")
                     board.push(move)
                 res = board.result(claim_draw=True)
                 res = "1/2-1/2" if res == "*" else res
