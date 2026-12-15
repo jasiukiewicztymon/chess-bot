@@ -45,6 +45,29 @@ def king_danger(board: chess.Board) -> int:
     return int(attacks >= 4 or board.is_check())
 
 
+def annotate(engine, board: chess.Board, nodes: int, multipv: int):
+    """Analyse une position avec Stockfish. Renvoie (annotation, lignes triées) ou (None, [])."""
+    infos = engine.analyse(board, chess.engine.Limit(nodes=nodes), multipv=multipv)
+    infos = [i for i in infos if "pv" in i and i["pv"]]
+    if not infos:
+        return None, []
+    infos.sort(key=lambda i: i["score"].pov(board.turn).score(mate_score=10000), reverse=True)
+    scores = [i["score"].pov(board.turn) for i in infos]
+    cps = [sc.score(mate_score=10000) for sc in scores]
+    wdl = scores[0].wdl(model="sf", ply=board.ply())
+    gap = cps[0] - cps[1] if len(cps) > 1 else 0
+    row = {
+        "fen": board.fen(),
+        "best": infos[0]["pv"][0].uci(),
+        "cp": cps[0],
+        "gap": gap,
+        "wdl": [wdl.wins / 1000, wdl.draws / 1000, wdl.losses / 1000],
+        "only_move": int(len(cps) > 1 and gap >= 150),
+        "king_danger": king_danger(board),
+    }
+    return row, infos
+
+
 def _worker(args):
     seed, n_positions, nodes, multipv, temperature, stockfish = args[:6]
     keep_history = args[6] if len(args) > 6 else True  # l'historique complet ne sert qu'à l'export Kev
