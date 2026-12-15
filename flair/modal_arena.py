@@ -27,9 +27,11 @@ image = (
     )
     .pip_install("chess>=1.11", "numpy")
     .pip_install("torch", index_url="https://download.pytorch.org/whl/cpu")
-    .run_commands(  # tables de finales Syzygy 3-4-5 pièces (~940 Mo), servies par Lichess
-        "mkdir -p /syzygy && cd /syzygy && wget -q -r -np -nd -e robots=off -A rtbw,rtbz "
-        "https://tablebase.lichess.ovh/tables/standard/3-4-5/ && test $(ls /syzygy/*.rtbw | wc -l) -ge 100",
+    .run_commands(  # tables de finales Syzygy 3-4-5 pièces (145 tables x 2 fichiers, ~940 Mo), servies par Lichess
+        "mkdir -p /syzygy && cd /syzygy && python -c \"import chess.syzygy as s; "
+        "print('\\n'.join(f'{n}.{e}' for n in s.tablenames(piece_count=5) for e in ('rtbw', 'rtbz')))\" "
+        "| xargs -P 8 -I{} wget -q https://tablebase.lichess.ovh/tables/standard/3-4-5/{}",
+        "test $(ls /syzygy/*.rtbw | wc -l) -eq 145 && test $(ls /syzygy/*.rtbz | wc -l) -eq 145 && du -sh /syzygy",
     )
     .add_local_python_source("flair")
     .add_local_dir("models/flair", "/root/models/flair")  # les réseaux à tester doivent être dans models/flair/
