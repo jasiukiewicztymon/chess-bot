@@ -24,15 +24,15 @@ FENS = [
 ]
 
 
-def run(device: str, batch: int, sims: int, net: str, strong: str | None):
-    small = NetEvaluator(net, device)
-    ev = CascadeEvaluator(small, NetEvaluator(strong, device), confidence_threshold=0.2) if strong else small
+def run(device: str, batch: int, sims: int, net: str, strong: str | None, small_device: str | None = None, half: bool = False):
+    small = NetEvaluator(net, small_device or device, half=half)
+    ev = CascadeEvaluator(small, NetEvaluator(strong, device, half=half), confidence_threshold=0.2) if strong else small
     MCTS(ev, batch=batch).search(chess.Board(FENS[0]), 32, adaptive=False)  # échauffement
     done, t = 0, time.perf_counter()
     for fen in FENS:
         m = MCTS(ev, batch=batch)
         done += m.search(chess.Board(fen), sims, adaptive=False).sims
-    if device == "mps":
+    if "mps" in (device, small_device):
         torch.mps.synchronize()
     dt = time.perf_counter() - t
     return done / dt, dt / len(FENS)
@@ -43,26 +43,21 @@ def main():
     ap.add_argument("--net", default="models/flair/flair-small-v3.pt")
     ap.add_argument("--strong-net", default="models/flair/flair-large-v3.pt")
     ap.add_argument("--sims", type=int, default=800)
-    ap.add_argument("--batches", default="8,32,64")
-    ap.add_argument("--devices", default="auto")
     args = ap.parse_args()
-    torch.set_num_threads(1)
-    devices = ["cpu"]
-    if args.devices == "auto":
-        if torch.backends.mps.is_available():
-            devices.append("mps")
-        if torch.cuda.is_available():
-            devices.append("cuda")
-    else:
-        devices = args.devices.split(",")
     print(f"{args.sims} simulations sur {len(FENS)} positions · réseaux : {args.net} + {args.strong_net}")
-    print(f"{'appareil':<8} {'lot':>4} {'simulations/s':>14} {'s par coup':>11}")
-    for d in devices:
-        for b in [int(x) for x in args.batches.split(",")]:
-            if d == "cpu" and b > 8:
-                continue  # sur CPU, les gros lots n'aident pas
-            rate, per_move = run(d, b, args.sims, args.net, args.strong_net or None)
-            print(f"{d:<8} {b:>4} {rate:>14,.0f} {per_move:>11.2f}", flush=True)
+    print(f"{'configuration':<44} {'simulations/s':>14} {'s par coup':>11}")
+    configs = [("CPU 1 cœur, lots de 8", dict(device="cpu", batch=8), 1)]
+    for threads in (4, 8):
+        configs.append((f"CPU {threads} cœurs, lots de 8", dict(device="cpu", batch=8), threads))
+        configs.append((f"CPU {threads} cœurs, lots de 32", dict(device="cpu", batch=32), threads))
+    if torch.backends.mps.is_available():
+        for b in (32, 64, 128):
+            configs.append((f"petit CPU + grand GPU, lots de {b}", dict(device="mps", small_device="cpu", batch=b), 1))
+            configs.append((f"petit CPU + grand GPU float16, lots de {b}", dict(device="mps", small_device="cpu", batch=b, half=True), 1))
+    for name, kw, threads in configs:
+        torch.set_num_threads(threads)
+        rate, per_move = run(sims=args.sims, net=args.net, strong=args.strong_net or None, **kw)
+        print(f"{name:<44} {rate:>14,.0f} {per_move:>11.2f}", flush=True)
 
 
 if __name__ == "__main__":

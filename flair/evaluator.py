@@ -49,9 +49,12 @@ class Stats:
 
 
 class NetEvaluator:
-    def __init__(self, path: str, device: str = "cpu", cache_size: int = 200_000):
+    def __init__(self, path: str, device: str = "cpu", cache_size: int = 200_000, half: bool = False):
         self.device = torch.device(device)
         self.model = load(path, self.device)
+        self.half = half and self.device.type in ("mps", "cuda")
+        if self.half:
+            self.model = self.model.half()
         self.cache: dict = {}
         self.cache_size = cache_size
         self.stats = Stats()
@@ -74,6 +77,8 @@ class NetEvaluator:
             else:
                 planes = [board_planes(boards[i]) for i in todo]
             x = torch.from_numpy(np.stack(planes)).to(self.device)
+            if self.half:
+                x = x.half()
             pl, vl, al = self.model(x)
             pl, wdl, aux = pl.float().cpu().numpy(), torch.softmax(vl.float(), 1).cpu().numpy(), torch.sigmoid(al.float()).cpu().numpy()
             for j, i in enumerate(todo):
