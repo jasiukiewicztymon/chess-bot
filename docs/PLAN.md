@@ -104,3 +104,10 @@ Les données ont rapporté +452 Elo : elles redeviennent prioritaires.
 **Bilan au 15 décembre (nuit)** : v3 à **2223 Elo**, au-dessus du jalon « 2000–2300 » prévu pour la phase 6.
 Prochaine décision : mesurer la v3 à 800 et 1 600 simulations pour savoir si la vitesse de recherche
 (réécriture en Rust) est le prochain levier.
+
+**Après les mesures de la nuit du 15 décembre** : les experts n'ont rien apporté ; le calcul par coup rapporte gros
+(2223 → 2571 de 200 à 1 600 simulations). Prochaines étapes, dans l'ordre :
+1. **Recherche en Rust** (shakmaty pour les règles, réseau exporté en ONNX, évaluation par lots), et un **moteur UCI**
+   pour jouer dans n'importe quelle interface ou sur Lichess.
+2. **Échelle d'adversaires plus haute** (Stockfish 19 limité à 2500 / 2800 / 3100) pour mesurer au-delà de 2500.
+3. **Jeu contre soi-même** à partir de la v3, une fois la recherche rapide (parties 20× moins chères).

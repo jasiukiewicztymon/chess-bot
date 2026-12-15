@@ -266,3 +266,21 @@ du jugement en milieu de partie, c'est-à-dire les données et le réseau. On ga
 **Découverte 13 : la recette « plus de données, mieux annotées + un réseau plus gros » paie encore : +290 Elo.**
 Pronostic avant la mesure : 2050–2150 ; le résultat le dépasse. La v3 tient tête à Stockfish limité à 2500
 (10 victoires, 26 nulles, 24 défaites).
+
+---
+
+## 15 décembre (nuit) — Étape C : les experts, et le test des simulations
+
+**Experts** (trois petits réseaux identiques, joués seuls) : référence 1954, + menace 1940, + phases 1923.
+**Découverte 14 : aucun expert ne gagne.** La menace améliore à peine la précision (37,5 → 37,9 %) et la value
+(0,425 → 0,406), sans effet en partie, pour une recherche ~50 % plus lente. Avec 6 M positions, le réseau a déjà
+appris à voir les pièces en prise et les menaces, et la recherche les trouve en calculant.
+Au passage : le petit réseau seul (0,27 M paramètres) joue à ~1950, autant que toute la v2.
+
+Le calcul en bfloat16 + lots de 2048 a fait passer le petit réseau à ~62 000 positions/s : 3 min et 0,07 $ par entraînement.
+
+**Simulations** (v3, mêmes adversaires) : 200 → 2223 ; 800 → **2478** ; 1 600 → **2571**.
+**Découverte 15 : le calcul par coup est maintenant le plus gros levier.** +255 Elo en passant de 200 à 800
+simulations, +93 de plus à 1 600. Les gains diminuent à chaque doublement (comme pour tous les moteurs), mais restent
+grands. Une recherche bien plus rapide (Rust, réseau évalué par lots) permettrait ces budgets à cadence raisonnable.
+Réserve : Flair utilise ici jusqu'à ~2,8 s par coup contre 0,1 s pour Stockfish limité.

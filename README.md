@@ -10,9 +10,11 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
-- **Flair v3 : 2223 Elo** (IC 95 % 2162 – 2284, 180 parties contre Stockfish 19 limité à 1900 / 2200 / 2500).
-  Progression : v1 1431 → v2 ~1930 → **v3 2223**, pour une quinzaine de dollars de calcul loué au total.
+- **Flair v3 : 2223 Elo à 200 simulations par coup, 2571 Elo à 1 600** (IC 95 % 2500 – 2647), contre Stockfish 19 limité.
+  Progression : v1 1431 → v2 ~1930 → v3 2223 → **v3 avec plus de calcul 2571**, pour une quinzaine de dollars de calcul loué.
   Voir [RESULTS.md](RESULTS.md#elo-v3).
+- **Les « experts » ajoutés à la main (menace, phases de jeu), le livre et les tables de finales n'apportent rien de mesurable** :
+  avec 6 M positions, le réseau apprend déjà seul ce qu'ils lui donnent.
 
 - **Flair v2 : 1883 Elo** (IC 95 % 1817 – 1952, 180 parties contre Stockfish 19 limité), **+452 Elo** sur la v1 (1431).
   Ce qui a changé : 2 millions de positions annotées (~1 $ de CPU loué) et un réseau de 3 M paramètres entraîné

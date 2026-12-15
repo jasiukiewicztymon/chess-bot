@@ -9,7 +9,9 @@
 | **Flair v2** | 0,27 M + 3,15 M | 2 000 000 positions | **1883** (1817 – 1952) et **1931** (1870 – 1993), 2 × 180 parties |
 | Flair v2 + livre d'ouvertures | idem | idem | 1969 (1907 – 2031), 180 parties |
 | Flair v2 + livre + tables de finales | idem | idem | 1934 (1873 – 1996), 180 parties |
-| **Flair v3** + livre + tables | 0,27 M + **5,82 M** | **6 000 000 positions, Stockfish 19** | **2223** (2162 – 2284), 180 parties |
+| **Flair v3** + livre + tables | 0,27 M + **5,82 M** | **6 000 000 positions, Stockfish 19** | **2223** (2162 – 2284) à 200 simulations/coup |
+| Flair v3, 800 simulations/coup | idem | idem | **2478** (2412 – 2547) |
+| **Flair v3, 1 600 simulations/coup** | idem | idem | **2571** (2500 – 2647) |
 
 Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com). Détails en section 6.
 
@@ -153,3 +155,33 @@ livre d'ouvertures + tables de finales) :
 | 35 V · 10 N · 15 D (67 %) | 24 · 14 · 22 (52 %) | 10 · 26 · 24 (38 %) | **2223** (2162 – 2284) | ~425 |
 
 **+290 Elo sur la v2** (~1930), pour ~5,50 $ de calcul loué. 130 parties sur 180 finissent par un mat, 41 par une répétition.
+
+## 8. Plus de calcul par coup (15 décembre, nuit)
+
+Même v3, mêmes adversaires (Stockfish 19 limité à 1900 / 2200 / 2500, 0,1 s/coup), seul le budget de recherche change.
+
+| Simulations (budget) | Simulations réellement jouées* | Temps/coup | contre 1900 | contre 2200 | contre 2500 | **Elo (IC 95 %)** |
+|---|---|---|---|---|---|---|
+| 200 | ~160 | ~0,4 s | 67 % | 52 % | 38 % | **2223** (2162 – 2284) |
+| 800 | ~525 | ~1,5 s | 86 % | 79 % | 62 % | **2478** (2412 – 2547) |
+| 1 600 | ~1 025 | ~2,8 s | 91 % | 83 % | 73 % | **2571** (2500 – 2647) |
+
+\* la recherche adaptative s'arrête avant le budget quand le choix ne peut plus changer.
+
+Précautions : Flair utilise ici jusqu'à ~28× plus de temps par coup que Stockfish limité (0,1 s) ; c'est la force
+à cadence de Flair, pas à temps égal. À 1 600 simulations, Flair marque 73 % contre l'adversaire le plus fort de
+l'échelle : l'estimation au-delà de 2500 est moins sûre, il faudra des adversaires plus forts.
+
+## 9. Étape C : les experts (15 décembre, nuit)
+
+Trois petits réseaux 4×48 identiques (2 époques, lots de 2048, bfloat16, 6 M positions), joués **seuls**
+(sans vérificateur, sans livre ni tables), 200 simulations, contre Stockfish 19 à 1600 / 1900 / 2200.
+
+| Réseau | Coup de Stockfish (val.) | Value | Elo (IC 95 %) |
+|---|---|---|---|
+| référence | 37,5 % | 0,425 | **1954** (1893 – 2016) |
+| + menace et captures | 37,9 % | 0,406 | 1940 (1879 – 2002) |
+| + phases de jeu (4 sorties) | 37,7 % | 0,425 | 1923 (1862 – 1984) |
+
+Aucun expert ne gagne d'Elo mesurable. La menace améliore très légèrement la précision et la value, sans effet en
+partie, et ralentit chaque coup d'environ 50 %. Entraînement : ~3 min et ~0,07 $ par réseau.
