@@ -1,0 +1,22 @@
+==> 18:41:53 Les 2 M positions de la phase 1, réannotées avec Stockfish 19 (déjà fait ? alors rien à refaire)
+estimation : ~30 cœur-heures, ~28 min, ~1.64 $
+2,000,000 positions (1000 fichiers) packées en 49s -> flair-data:/packed/c19
+==> 18:45:00 4 M positions avec Stockfish 19
+estimation : ~59 cœur-heures, ~56 min, ~3.28 $
+==> 19:41:33 Format compact
+4,000,000 positions (2000 fichiers) packées en 434s -> flair-data:/packed/d
+==> 19:58:30 Petit réseau v3 (4x48) sur 6 M positions
+Réseau 4x48 : 0.27 M paramètres
+époque  1 · train perte 2.942 · val : coup de Stockfish 35.8 % · value 0.487 · têtes aux 93.5 % · 130s
+époque  2 · train perte 2.547 · val : coup de Stockfish 37.2 % · value 0.505 · têtes aux 94.1 % · 129s
+époque  3 · train perte 2.431 · val : coup de Stockfish 38.3 % · value 0.415 · têtes aux 94.7 % · 136s
+époque  4 · train perte 2.369 · val : coup de Stockfish 38.7 % · value 0.393 · têtes aux 94.9 % · 131s
+Meilleure époque : 4 · sauvé : /data/models/flair-small-v3.pt
+Réseau sauvé : models/flair/flair-small-v3.pt · entraînement 9 min · ~0.22 $
+==> 20:07:55 Grand réseau v3 (12x160) sur 6 M positions
+Réseau 12x160 : 5.82 M paramètres
+Réseau 12x160 : 5.82 M paramètres
+époque  1 · train perte 2.758 · val : coup de Stockfish 39.2 % · value 0.671 · têtes aux 94.6 % · 1460s
+époque  2 · train perte 2.259 · val : coup de Stockfish 41.9 % · value 0.400 · têtes aux 95.5 % · 1456s
+époque  3 · train perte 2.092 · val : coup de Stockfish 43.5 % · value 0.329 · têtes aux 95.8 % · 1455s
+==> 21:30:18 Elo de la v3 (livre + tables)

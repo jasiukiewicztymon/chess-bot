@@ -10,6 +10,10 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
+- **Flair v3 : 2223 Elo** (IC 95 % 2162 – 2284, 180 parties contre Stockfish 19 limité à 1900 / 2200 / 2500).
+  Progression : v1 1431 → v2 ~1930 → **v3 2223**, pour une quinzaine de dollars de calcul loué au total.
+  Voir [RESULTS.md](RESULTS.md#elo-v3).
+
 - **Flair v2 : 1883 Elo** (IC 95 % 1817 – 1952, 180 parties contre Stockfish 19 limité), **+452 Elo** sur la v1 (1431).
   Ce qui a changé : 2 millions de positions annotées (~1 $ de CPU loué) et un réseau de 3 M paramètres entraîné
   sur un MacBook Air. Voir [RESULTS.md](RESULTS.md#elo-v2).

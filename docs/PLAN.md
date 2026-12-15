@@ -71,7 +71,7 @@ Critère de réussite : générer 2 M positions en moins de 2 h, et mesurer un E
 | Après | Elo visé | Comment on le vérifie |
 |---|---|---|
 | Phase 1 ✅ | 1600–1900 → **1883 mesuré** | 180 parties contre Stockfish 1320 / 1600 / 1900 |
-| Phases 2–3 | +50 à +150 | mêmes matchs, avec et sans les tables et le livre |
+| Phases 2–3 ✅ | +50 à +150 → **pas d'effet mesurable** | 3 × 180 parties (réf. / livre / livre + tables) |
 | Phase 4 | +0 à +100 | A/B à données égales |
 | Phase 6 | 2000–2300 | échelle complète jusqu'à Stockfish 2200 |
 
@@ -100,3 +100,7 @@ Les données ont rapporté +452 Elo : elles redeviennent prioritaires.
 - Protocole : trois petits réseaux 4×48 sur les mêmes 6 M positions et les mêmes réglages, Elo de chacun
   joué seul (sans vérificateur ni livre) contre Stockfish 19 à 1600 / 1900 / 2200. On garde un expert
   seulement s'il gagne nettement plus que la marge d'erreur.
+
+**Bilan au 15 décembre (nuit)** : v3 à **2223 Elo**, au-dessus du jalon « 2000–2300 » prévu pour la phase 6.
+Prochaine décision : mesurer la v3 à 800 et 1 600 simulations pour savoir si la vitesse de recherche
+(réécriture en Rust) est le prochain levier.

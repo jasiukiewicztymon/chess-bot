@@ -241,3 +241,28 @@ Les trois mesures sont dans la marge d'erreur l'une de l'autre (±60 Elo). Les t
 les parties se décident avant. Les outils « exacts » ne remplacent pas ce qui manque vraiment : la qualité
 du jugement en milieu de partie, c'est-à-dire les données et le réseau. On garde le livre et les tables
 (gratuits, et ils évitent des erreurs rares), mais l'effort va à l'étape B.
+
+---
+
+## 15 décembre (nuit) — Étape B : Flair v3 à 2223 Elo
+
+- 4 M nouvelles positions avec **Stockfish 19** à 40 000 nœuds : 56 min sur 64 CPU, 3,22 $.
+- Conversion au format compact avec l'expert « menace » précalculé : ~15 min.
+- `flair-small-v3` (4×48) : 38,7 % de coups de Stockfish (contre 36,9 % en v2), 9 min de GPU.
+- `flair-large-v3` (12×160, 5,8 M paramètres) : 39,2 % → 41,9 % → **43,5 %** en 3 époques de ~24 min (~3 700 positions/s
+  sur un L4 : c'est le calcul du grand réseau qui limite). La 4e époque a été interrompue par erreur ; l'époque 3
+  était sauvegardée dans le volume.
+
+**Erreur de suivi de ma part** : pendant l'entraînement, j'ai pris les lignes du grand réseau pour celles du petit
+(qui avait déjà fini) et conclu à tort que la préparation des données limitait la vitesse. Le calcul en bfloat16
+(`--amp`) a été ajouté depuis, pour les prochains entraînements.
+
+| | Elo | IC 95 % |
+|---|---|---|
+| v1 | 1431 | 1368 – 1493 |
+| v2 (+ livre + tables) | ~1930 | ±60 |
+| **v3 (+ livre + tables)** | **2223** | **2162 – 2284** |
+
+**Découverte 13 : la recette « plus de données, mieux annotées + un réseau plus gros » paie encore : +290 Elo.**
+Pronostic avant la mesure : 2050–2150 ; le résultat le dépasse. La v3 tient tête à Stockfish limité à 2500
+(10 victoires, 26 nulles, 24 défaites).

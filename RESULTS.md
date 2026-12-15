@@ -9,6 +9,7 @@
 | **Flair v2** | 0,27 M + 3,15 M | 2 000 000 positions | **1883** (1817 – 1952) et **1931** (1870 – 1993), 2 × 180 parties |
 | Flair v2 + livre d'ouvertures | idem | idem | 1969 (1907 – 2031), 180 parties |
 | Flair v2 + livre + tables de finales | idem | idem | 1934 (1873 – 1996), 180 parties |
+| **Flair v3** + livre + tables | 0,27 M + **5,82 M** | **6 000 000 positions, Stockfish 19** | **2223** (2162 – 2284), 180 parties |
 
 Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com). Détails en section 6.
 
@@ -132,3 +133,23 @@ Réseaux v2 (entraînés sur le GPU d'un MacBook Air M4) :
 
 Le réseau v1 mesuré ici (1431) est plus fort que lors de la mesure sur Mac (≈1320 sur 10 parties) : les
 corrections (mats en 1, « en passant ») et l'échantillon 18× plus grand expliquent l'écart.
+
+<a id="elo-v3"></a>
+## 7. Flair v3 (15 décembre, soir)
+
+Données : 2 M positions de la phase 1 réannotées + 4 M nouvelles, toutes par **Stockfish 19 à 40 000 nœuds**
+(volume Modal ; génération 3,22 $, réannotation 1,59 $). Entraînement sur GPU L4 chez Modal.
+
+| Réseau | Paramètres | Époques | Coup de Stockfish (val.) | Value | Durée / coût |
+|---|---|---|---|---|---|
+| `flair-small-v3` | 0,27 M | 4 | 38,7 % | 0,393 | 9 min, ~0,22 $ |
+| `flair-large-v3` | 5,82 M | 3 (4e interrompue) | 43,5 % | 0,329 | ~73 min, ~1,75 $ |
+
+Elo (Stockfish 19 limité, 0,1 s/coup, 60 parties par niveau, petit v3 + grand v3 en cascade, MCTS 200 sims,
+livre d'ouvertures + tables de finales) :
+
+| contre 1900 | contre 2200 | contre 2500 | **Elo (IC 95 %)** | ms/coup |
+|---|---|---|---|---|
+| 35 V · 10 N · 15 D (67 %) | 24 · 14 · 22 (52 %) | 10 · 26 · 24 (38 %) | **2223** (2162 – 2284) | ~425 |
+
+**+290 Elo sur la v2** (~1930), pour ~5,50 $ de calcul loué. 130 parties sur 180 finissent par un mat, 41 par une répétition.
