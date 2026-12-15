@@ -372,11 +372,12 @@ impl Search {
     /// Cherche le meilleur coup.
     ///
     /// Renvoie (coup UCI, simulations, value de la racine, critical, [(coup, visites, q)], arrêt anticipé).
-    #[pyo3(signature = (fen, moves, max_sims=800, adaptive=true, min_sims=16, easy_share=0.92, critical_bonus=2.0, time_limit=None, stop=None, on_batch=None))]
+    #[pyo3(signature = (fen, moves, max_sims=800, adaptive=true, min_sims=16, easy_share=0.92, critical_bonus=2.0, time_limit=None, stop=None, on_batch=None, root_noise=None, noise_eps=0.25))]
     #[allow(clippy::too_many_arguments)]
     fn search(
         &mut self, py: Python<'_>, fen: &str, moves: Vec<String>, max_sims: usize, adaptive: bool, min_sims: usize,
         easy_share: f64, critical_bonus: f64, time_limit: Option<f64>, stop: Option<Py<PyAny>>, on_batch: Option<Py<PyAny>>,
+        root_noise: Option<Vec<f32>>, noise_eps: f32,
     ) -> PyResult<(String, usize, f32, f32, Vec<(String, u32, f64)>, bool)> {
         let t0 = Instant::now();
         let deadline = time_limit.map(|s| t0 + Duration::from_secs_f64(s.max(0.0)));
@@ -388,6 +389,16 @@ impl Search {
         if !self.tree.nodes[0].expanded {
             let e = self.evaluate_batch(py, std::slice::from_ref(&root_pos))?;
             self.tree.expand(0, &root_pos, &e[0]);
+        }
+        // bruit de Dirichlet à la racine (parties contre soi-même) : explorer d'autres coups que le favori
+        if let Some(noise) = &root_noise {
+            let r = self.tree.children(0);
+            if noise.len() == r.len() {
+                for (k, c) in r.enumerate() {
+                    let p = &mut self.tree.nodes[c].prior;
+                    *p = (1.0 - noise_eps) * *p + noise_eps * noise[k];
+                }
+            }
         }
         let summary = |tree: &Tree| -> Vec<(String, u32, f64)> {
             let mut v: Vec<(String, u32, f64)> = tree

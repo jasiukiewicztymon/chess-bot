@@ -67,7 +67,7 @@ class FastMCTS:
 
     def search(self, board: chess.Board, max_sims: int = 800, adaptive: bool = True, min_sims: int = 16,
                easy_share: float = 0.92, critical_bonus: float = 2.0, deadline: float | None = None,
-               stop=None, on_batch=None) -> SearchResult:
+               stop=None, on_batch=None, root_noise=None, noise_eps: float = 0.25) -> SearchResult:
         start = board.root()
         moves = [m.uci() for m in board.move_stack]
         time_limit = None if deadline is None else max(0.0, deadline - time.perf_counter())
@@ -76,6 +76,8 @@ class FastMCTS:
             def cb(sims, move, n, q):
                 on_batch(_Root([(move, n, q)]), sims)
         best, sims, value, critical, visits, early = self.core.search(
-            start.fen(), moves, max_sims, adaptive, min_sims, easy_share, critical_bonus, time_limit, stop, cb)
+            start.fen(), moves, max_sims, adaptive, min_sims, easy_share, critical_bonus, time_limit, stop, cb,
+            None if root_noise is None else [float(v) for v in root_noise], noise_eps)
         self.root = _Root(visits)
+        self.last_visits = visits  # [(coup UCI, visites, q)], du plus visité au moins visité
         return SearchResult(chess.Move.from_uci(best), sims, value, critical, {m: n for m, n, _ in visits}, early)
