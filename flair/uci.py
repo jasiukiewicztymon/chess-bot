@@ -30,14 +30,26 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "Flair v3"
 
 
+def _has_coreml() -> bool:
+    if not torch.backends.mps.is_available():  # Core ML : macOS Apple Silicon seulement
+        return False
+    try:
+        import coremltools  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 def default_options():
     gpu = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+    ane = _has_coreml()
     return {
         "SmallNet": os.path.join(ROOT, "models/flair/flair-small-v3.pt"),
         "StrongNet": os.path.join(ROOT, "models/flair/flair-large-v3.pt"),
-        "SmallDevice": "cpu",
-        "StrongDevice": gpu,
-        "Batch": 64 if gpu != "cpu" else 8,
+        # Mac M4 : les deux réseaux sur le Neural Engine, lots de 128 = 1 940 simulations/s (contre 907 en PyTorch)
+        "SmallDevice": "ane" if ane else "cpu",
+        "StrongDevice": "ane" if ane else gpu,
+        "Batch": 128 if ane else 64 if gpu != "cpu" else 8,
         # le grand réseau est appelé si la position semble critique (>= CriticalThreshold %)
         # ou si le petit réseau hésite (son coup préféré < ConfidenceThreshold %)
         "CriticalThreshold": 50,

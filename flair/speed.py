@@ -26,9 +26,10 @@ FENS = [
 ]
 
 
-def run(small_device, strong_device, batch, sims, net, strong, critical=0.5, confidence=0.2, half=False):
-    small = make_evaluator(net, small_device, half=half)
+def run(small_device, strong_device, batch, sims, net, strong, critical=0.5, confidence=0.2, half=False, large_only=False):
+    small = make_evaluator(strong if large_only else net, small_device, half=half)
     ev = small
+    strong = None if large_only else strong
     if strong:
         ev = CascadeEvaluator(small, make_evaluator(strong, strong_device, half=half),
                               critical_threshold=critical, confidence_threshold=confidence)
@@ -51,6 +52,7 @@ def main():
     ap.add_argument("--strong-net", default="models/flair/flair-large-v3.pt")
     ap.add_argument("--sims", type=int, default=800)
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--profile", action="store_true", help="profil détaillé de la meilleure configuration Neural Engine")
     args = ap.parse_args()
     mps = torch.backends.mps.is_available()
     try:
@@ -59,6 +61,19 @@ def main():
     except ImportError:
         ane = False
         print("(coremltools absent : pas de test Neural Engine)")
+    if args.profile:
+        import cProfile
+        import pstats
+
+        kw = dict(small_device="ane", strong_device="ane", batch=128) if ane else dict(small_device="cpu", strong_device="mps" if mps else "cpu", batch=64)
+        run(sims=args.sims, net=args.net, strong=args.strong_net, **kw)  # charge et chauffe
+        prof = cProfile.Profile()
+        prof.enable()
+        rate, _, _ = run(sims=args.sims, net=args.net, strong=args.strong_net, **kw)
+        prof.disable()
+        print(f"profil ({kw}) : {rate:,.0f} simulations/s ; fonctions les plus coûteuses (temps propre) :")
+        pstats.Stats(prof).sort_stats("tottime").print_stats(18)
+        return
     print(f"{args.sims} simulations sur {len(FENS)} positions · réseaux : {args.net} + {args.strong_net}")
     print(f"{'configuration':<52} {'simulations/s':>13} {'s par coup':>11} {'grand réseau':>13}")
     configs = []
@@ -70,13 +85,15 @@ def main():
     if ane:
         for b in (64, 128, 256):
             configs.append((f"petit CPU + grand Neural Engine, lots de {b}", dict(small_device="cpu", strong_device="ane", batch=b), 1))
-        for b in (64, 128):
+        for b in (64, 128, 256):
             configs.append((f"petit + grand Neural Engine, lots de {b}", dict(small_device="ane", strong_device="ane", batch=b), 1))
-            configs.append((f"petit + grand Core ML (auto), lots de {b}", dict(small_device="coreml", strong_device="coreml", batch=b), 1))
-    best = ("ane", "ane") if ane else ("cpu", "mps") if mps else ("cpu", "cpu")
-    for crit, conf in ((0.5, 0.2), (0.5, 0.15), (0.5, 0.12), (0.5, 0.1), (0.9, 0.2)):
-        configs.append((f"seuils grand réseau : critique {crit}, confiance {conf}",
-                        dict(small_device=best[0], strong_device=best[1], batch=64, critical=crit, confidence=conf), 1))
+        for b in (64, 128, 256):
+            configs.append((f"grand réseau seul (partout), Neural Engine, lots de {b}", dict(small_device="ane", strong_device="ane", batch=b, large_only=True), 1))
+    if args.all:
+        best = ("ane", "ane") if ane else ("cpu", "mps") if mps else ("cpu", "cpu")
+        for crit, conf in ((0.5, 0.2), (0.5, 0.15), (0.5, 0.12), (0.5, 0.1)):
+            configs.append((f"seuils grand réseau : critique {crit}, confiance {conf}",
+                            dict(small_device=best[0], strong_device=best[1], batch=128, critical=crit, confidence=conf), 1))
     for name, kw, threads in configs:
         torch.set_num_threads(threads)
         try:

@@ -308,3 +308,23 @@ avec la précédente (360 parties de 1900 à 3100), **2606 (2557 – 2655)**. La
 **Découverte 17 : face à plus fort, Flair perd rarement d'un coup — il annule beaucoup.** 38 nulles sur 120 parties
 contre 2800 et 3100, pour seulement 3 victoires (toutes contre 2800). Le réseau défend bien ; il lui manque la profondeur
 de calcul pour convertir.
+
+## 15 décembre (soir) — Le Neural Engine
+
+Les deux réseaux convertis en Core ML (float16), exécutés sur le Neural Engine du M4.
+Précision : même coup préféré que PyTorch dans 98,4 % des positions, écart moyen de value 0,004.
+Vitesse brute du grand réseau : **~8 800 positions/s** (lots de 64–128), contre ~200 en PyTorch sur le processeur.
+
+Recherche complète, 800 simulations (mesures de la même séance) :
+
+| Configuration | Simulations/s |
+|---|---|
+| petit processeur + grand GPU (PyTorch), lots de 128 | 907 |
+| petit processeur + grand Neural Engine, lots de 128 | 1 081 |
+| **petit + grand Neural Engine, lots de 128** | **1 940** |
+
+**Découverte 18 : sur le Neural Engine, le grand réseau ne coûte presque plus rien.** Appeler le grand réseau 23 fois
+moins souvent (seuil de confiance 0,2 → 0,1) n'accélère plus que de ~25 % : ça ne vaut plus la perte de qualité.
+Le goulot d'étranglement devient le code Python (génération des coups, encodage, arbre) : c'est maintenant
+qu'une recherche en Rust, ou un processeur et un Neural Engine qui travaillent en parallèle, deviennent rentables.
+`flair-uci` utilise désormais le Neural Engine par défaut sur Mac.
