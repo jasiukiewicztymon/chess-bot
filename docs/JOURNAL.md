@@ -387,3 +387,14 @@ Vérification (`flair.check_games`) : **0 coup illégal** sur 30 parties ; 21 vi
 Réserves : 30 parties seulement (marge de ±180) ; Flair a 10 fois plus de temps par coup que Stockfish limité ;
 l'échelle `UCI_Elo` n'est pas l'Elo humain ni celui des listes de moteurs. Prochaine mesure utile : plus de parties,
 et contre Stockfish 3000+ ou à temps égal.
+
+## 16 décembre (nuit) — Confirmation vers le haut, et premières parties contre soi-même
+
+**Confirmation** (même réglage, 40 parties de plus) : contre Stockfish 2800, 5 V / 8 N / 7 D (45 %) ; contre 3100,
+2 V / 15 N / 3 D (48 %). Cette série : 2919 (2800 – 3036). **Les 70 parties ensemble : 2901 (IC 95 % 2802 – 3002).**
+0 coup illégal. Beaucoup de nulles par répétition contre 3100 (15 sur 20) : Flair tient, sans réussir à convertir.
+
+**Parties contre soi-même** (`flair.selfplay`, 800 simulations par coup, Neural Engine + Rust) : ~34 000 positions/h,
+191 parties (74 gains des Blancs, 56 nulles, 61 gains des Noirs), 16 259 positions avant que la batterie du Mac ne lâche
+(la machine n'était pas branchée). Le format passe tel quel dans `flair.pack`. Trop peu pour entraîner : il en faut
+plusieurs centaines de milliers.

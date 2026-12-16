@@ -1,0 +1,24 @@
+{
+  "label": "flair-uci-rust-1s-haut",
+  "movetime": 1.0,
+  "sf_movetime": 0.1,
+  "matches": [
+    {
+      "opponent_elo": 2800,
+      "wins": 5,
+      "draws": 8,
+      "losses": 7
+    },
+    {
+      "opponent_elo": 3100,
+      "wins": 2,
+      "draws": 15,
+      "losses": 3
+    }
+  ],
+  "elo": 2919,
+  "elo_ci95": [
+    2800,
+    3036
+  ]
+}
