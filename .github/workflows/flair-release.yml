@@ -71,10 +71,11 @@ jobs:
         if: runner.os == 'Windows'
         run: |
           mkdir -p /tmp/ort && cd /tmp/ort
-          curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML/$ORT_VERSION" \
-            || curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML"
-          curl -sSL -o dml.zip "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML"
-          mkdir -p ort dml && tar -xf ort.zip -C ort && tar -xf dml.zip -C dml
+          curl -fsSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML/$ORT_VERSION" \
+            || curl -fsSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML"
+          curl -fsSL -o dml.zip "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML"
+          7z x -y -oort ort.zip > /dev/null && 7z x -y -odml dml.zip > /dev/null
+          ls ort/runtimes/win-x64/native dml/bin/x64-win
           cd -
           cp /tmp/ort/ort/runtimes/win-x64/native/*.dll dist/flair-${{ matrix.name }}/
           cp /tmp/ort/dml/bin/x64-win/DirectML.dll dist/flair-${{ matrix.name }}/
