@@ -99,6 +99,21 @@ python -m flair.bench --data data/positions_b.jsonl --net models/flair/flair-sma
   --strong_net models/flair/flair-big.pt --n 800 --sims 160 --confidence 0.35 0.2 0.1
 ```
 
+### Exécutable autonome (Windows, macOS, Linux) — sans Python
+
+Page **Releases** du dépôt : une archive par système (`flair-windows-x64.zip`, `flair-macos-arm64.zip`,
+`flair-linux-x64.zip`), construite et vérifiée par GitHub Actions (`.github/workflows/flair-release.yml`).
+Chaque archive contient le moteur UCI `flair` (Rust : recherche + livre + tables Syzygy), le réseau `flair.onnx`
+(grand réseau v3b) et ONNX Runtime. Le moteur choisit seul l'accélérateur : n'importe quel GPU sous Windows
+(DirectML), Neural Engine / GPU des Mac (Core ML), GPU NVIDIA sous Linux (CUDA), sinon le processeur.
+
+La force dépend du nombre de positions évaluées par seconde : sur processeur seul, Flair calcule plusieurs fois
+moins qu'avec un accélérateur. Pour garder exactement la même force sur une machine lente, utiliser l'option
+`MaxNodes` (ex. 7000 ≈ 1 s sur un MacBook Air M4) : mêmes coups, simplement plus lents.
+
+Construction locale : `cd rust/flair_core && cargo build --release --no-default-features --features standalone --bin flair`,
+réseau : `python -m flair.export_onnx models/flair/flair-large-v3b.pt flair.onnx`.
+
 ### Comme moteur UCI (interface d'échecs, Mac)
 
 `flair-uci` lance Flair v3 comme moteur UCI : petit réseau sur le processeur, grand réseau sur le GPU Apple
