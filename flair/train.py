@@ -21,17 +21,23 @@ from .model import FlairNet, pick_device, save
 
 
 def load_sources(paths, val_frac):
+    """paths : dossiers packés ; « dossier:k » répète k fois les positions d'entraînement de ce dossier
+    (pour donner plus de poids à une petite source, comme les parties contre soi-même)."""
     datasets, tr, va, offset = [], [], [], 0
     for p in paths:
         t = time.time()
+        repeat = 1
+        if ":" in os.path.basename(p):
+            p, k = p.rsplit(":", 1)
+            repeat = int(k)
         d = pack.load(p)
         n = len(d["policy"])
         n_val = int(n * val_frac)
-        tr.append(np.arange(offset, offset + n - n_val))
+        tr.extend([np.arange(offset, offset + n - n_val)] * repeat)
         va.append(np.arange(offset + n - n_val, offset + n))
         offset += n
         datasets.append(d)
-        print(f"  {p} : {n:,} positions ({time.time() - t:.0f}s)", flush=True)
+        print(f"  {p} : {n:,} positions{f' (x{repeat} en entraînement)' if repeat > 1 else ''} ({time.time() - t:.0f}s)", flush=True)
     return pack.concat(datasets), np.concatenate(tr), np.concatenate(va)
 
 
