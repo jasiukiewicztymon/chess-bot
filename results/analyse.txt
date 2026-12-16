@@ -1,0 +1,30 @@
+70 parties · 4740 coups de Flair analysés (Stockfish, 0.1 s par position)
+
+phase       coups  perte moy.  erreurs >=100  gaffes >=300
+ouverture     840         9 cp              4             0
+milieu       1245        33 cp             55            16
+finale       2655        34 cp            102            40
+
+Défaites : où la partie a basculé (plus grosse perte de Flair)
+  milieu     demi-coup  35 · c4c3 ·  -301 -> -2996 cp
+  finale     demi-coup  95 · e3e4 ·  -633 -> -2987 cp
+  milieu     demi-coup  32 · c7a8 ·  -489 -> -2995 cp
+  finale     demi-coup  77 · h2f2 · -1052 -> -2994 cp
+  finale     demi-coup 108 · b2e2 ·   +38 -> -2997 cp
+  finale     demi-coup 123 · e5f6 ·  -841 -> -3000 cp
+  milieu     demi-coup  63 · b4a4 ·  -493 -> -2993 cp
+  milieu     demi-coup  91 · e4g4 · -1504 -> -2995 cp
+  finale     demi-coup 118 · c2f5 · -1317 -> -2995 cp
+  finale     demi-coup 130 · a8h8 ·  -721 -> -2990 cp
+  finale     demi-coup  79 · g4g3 ·  -631 -> -2990 cp
+  finale     demi-coup  75 · f3d5 ·  -741 -> -2994 cp
+  par phase : {'milieu': 4, 'finale': 8}
+
+Parties où Flair a eu >= +200 cp sans gagner : 17 sur 42 non gagnées
+
+Calibrage de models/flair/flair-large-v3b.pt sur 2370 positions (score attendu, 0 = perdu, 1 = gagné) :
+  Stockfish 0.0–0.2 : réseau 0.16 (Stockfish 0.07, 112 positions) · nulle prévue 13%
+  Stockfish 0.2–0.4 : réseau 0.34 (Stockfish 0.29, 55 positions) · nulle prévue 45%
+  Stockfish 0.4–0.6 : réseau 0.66 (Stockfish 0.52, 1351 positions) · nulle prévue 63%
+  Stockfish 0.6–0.8 : réseau 0.90 (Stockfish 0.68, 458 positions) · nulle prévue 18%
+  Stockfish 0.8–1.0 : réseau 0.99 (Stockfish 0.93, 394 positions) · nulle prévue 1%

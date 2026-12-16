@@ -398,3 +398,33 @@ et contre Stockfish 3000+ ou à temps égal.
 191 parties (74 gains des Blancs, 56 nulles, 61 gains des Noirs), 16 259 positions avant que la batterie du Mac ne lâche
 (la machine n'était pas branchée). Le format passe tel quel dans `flair.pack`. Trop peu pour entraîner : il en faut
 plusieurs centaines de milliers.
+
+## 16 décembre (soir) — Apprendre de ses propres parties : +56 Elo
+
+**Parties contre soi-même** : ~320 000 positions (9 h de Mac, 800 simulations par coup, bruit de Dirichlet, livre).
+Correction en cours de route : l'étiquette only_move était marquée dès que la recherche donnait ≥ 90 % de ses
+visites à un coup (33 % des positions contre 7,6 % chez Stockfish) ; remise à 0 pour ces parties (`flair.selfplay_clean`),
+et `flair.selfplay` utilise désormais la même règle que Stockfish (écart ≥ 150 cp).
+
+**Entraînement** (Modal) : v3b + 6 M positions Stockfish + parties contre soi-même comptées 4 fois, lr 3e-4.
+
+**Duels sur le Mac** (`flair.duel` : recherche Rust, Neural Engine, grand réseau partout, 800 simulations, 100 parties,
+chaque ouverture jouée avec les deux couleurs) :
+
+| A contre v3b | V · N · D | Écart (IC 95 %) |
+|---|---|---|
+| v4sp (1 époque, la 2e coupée par l'arrêt du Mac) | 33 · 25 · 42 | −31 (−92 à +27) |
+| **v4sp-full (2 époques)** | **47 · 22 · 31** | **+56 (−4 à +119)** |
+
+**Découverte 22 : un premier tour de boucle « à la AlphaZero » fait progresser Flair d'environ +50 Elo**, à condition
+d'aller au bout de l'entraînement (une seule époque : pas de gain). La v4sp-full devient le grand réseau par défaut.
+
+**Analyse des parties contre Stockfish** (`flair.analyse_games`, Stockfish 16 à 0,1 s, 70 parties, 4 740 coups de Flair) :
+perte moyenne 9 cp en ouverture, 33 cp en milieu de jeu, 34 cp en finale ; gaffes (≥ 300 cp) : 0 / 16 / 40, soit
+~1,3–1,5 % des coups en milieu et en finale. 8 des 12 défaites basculent en finale (les parties sont longues).
+Pas de défaut unique et massif comparable aux « boucles » réparées à la main chez Qwen : les erreurs sont dispersées.
+Le réseau juge « en faveur de Flair » des positions que Stockfish (0,1 s) estime égales (0,65 au lieu de 0,5),
+que Flair ait le trait ou non : ce n'est donc pas un biais du camp au trait, et ce peut être Stockfish limité
+qui sous-estime ces positions — pas de correction simple à faire sur les poids.
+
+**Moyenne de poids** (`flair.average`) : v3b ⊕ v4sp-full → `flair-large-moy.pt`, à départager en duel.

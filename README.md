@@ -10,6 +10,7 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
+- **Apprendre de ses propres parties (un tour de boucle, ~320 000 positions) : +56 Elo en duel** (v4sp-full contre v3b).
 - **Sur un MacBook Air M4 (recherche Rust + Neural Engine) : ~2900 Elo à 1 s par coup** (IC 95 % 2802 – 3002, 70 parties ;
   10/10 contre Stockfish 2200 et 2500, 45 % contre 2800 (30 parties), 48 % contre 3100 (20 parties) ; 0 coup illégal).
 - **Flair v3 : 2223 Elo à 200 simulations par coup, 2606 Elo à 1 600** (IC 95 % 2557 – 2655, 360 parties), contre Stockfish 19 limité.

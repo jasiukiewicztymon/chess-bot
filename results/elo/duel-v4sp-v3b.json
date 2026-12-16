@@ -1,0 +1,14 @@
+{
+  "a": "models/flair/flair-large-v4sp.pt",
+  "b": "models/flair/flair-large-v3b.pt",
+  "sims": 800,
+  "wins": 33,
+  "draws": 25,
+  "losses": 42,
+  "score": 0.455,
+  "elo_diff": -31,
+  "elo_ci95": [
+    -92,
+    27
+  ]
+}
