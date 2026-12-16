@@ -22,5 +22,5 @@ echo "==> $(date '+%H:%M:%S') Grand réseau v4sp : v3b + ses propres parties"
   --init models/flair/flair-large-v3b.pt --out models/flair/flair-large-v4sp.pt
 echo "==> $(date '+%H:%M:%S') Elo de la v4sp à 200 simulations (v3b : 2249)"
 "$MODAL" run flair/modal_arena.py --net models/flair/flair-small-v3.pt --strong-net models/flair/flair-large-v4sp.pt \
-  --ladder 1900,2200,2500 --games 60 --sims 200 --label flair-v4sp --book data/book/elite.json.gz
+  --ladder 1900,2200,2500 --games 60 --sims 200 --label flair-v4sp --book data/book/elite.json.gz --tablebase
 echo "==> $(date '+%H:%M:%S') Terminé. Tu peux fermer cette fenêtre."
