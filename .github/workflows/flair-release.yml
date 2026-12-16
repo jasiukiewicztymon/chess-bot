@@ -5,6 +5,11 @@ name: "Flair : exécutables"
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Étiquette de la version à publier (ex. flair-v0.1.0) ; vide = construire sans publier"
+        required: false
+        default: ""
   push:
     tags: ["flair-v*"]
 
@@ -93,7 +98,7 @@ jobs:
           path: dist/flair-${{ matrix.name }}
 
   release:
-    if: startsWith(github.ref, 'refs/tags/flair-v')
+    if: startsWith(github.ref, 'refs/tags/flair-v') || inputs.version != ''
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -108,5 +113,6 @@ jobs:
         run: |
           cd dist
           for d in flair-*; do zip -qr "$d.zip" "$d"; done
-          gh release create "${{ github.ref_name }}" -R "${{ github.repository }}" --title "Flair ${{ github.ref_name }}" \
+          V="${{ inputs.version }}"; [ -z "$V" ] && V="${{ github.ref_name }}"
+          gh release create "$V" -R "${{ github.repository }}" --target "${{ github.sha }}" --title "Flair $V" \
             --notes "Moteur d'échecs UCI autonome (Windows, macOS Apple Silicon, Linux). Voir LISEZMOI.txt dans chaque archive." *.zip
