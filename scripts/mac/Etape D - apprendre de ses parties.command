@@ -14,8 +14,12 @@ P=flair/modal_pipeline.py
 mkdir -p runs
 exec > >(tee -a runs/etape_d.log) 2>&1
 set -e
-echo "==> $(date '+%H:%M:%S') Envoi des parties contre soi-même ($(cat data/selfplay/*.jsonl | wc -l | tr -d ' ') positions)"
-"$MODAL" volume put --force flair-data data/selfplay/ /raw/sp/
+echo "==> $(date '+%H:%M:%S') Préparation des parties contre soi-même"
+rm -rf runs/sp_envoi && mkdir -p runs/sp_envoi
+~/Dev/kev/.venv/bin/python -m flair.selfplay_clean data/selfplay runs/sp_envoi/sp.jsonl
+echo "==> $(date '+%H:%M:%S') Envoi sur Modal"
+"$MODAL" volume rm -r flair-data /raw/sp/ 2>/dev/null || true
+"$MODAL" volume put --force flair-data runs/sp_envoi/ /raw/sp/
 echo "==> $(date '+%H:%M:%S') Format compact"
 "$MODAL" run $P::pack --name sp
 echo "==> $(date '+%H:%M:%S') Grand réseau v4sp : v3b + ses propres parties"

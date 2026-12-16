@@ -5,7 +5,7 @@
 Chaque position jouée devient une ligne du même format que les données Stockfish (flair.pack la lit telle quelle) :
   best       : le coup le plus visité par la recherche (meilleur que le réseau seul : c'est ce qu'il doit apprendre)
   wdl        : 70 % résultat réel de la partie + 30 % estimation de la recherche, pour le camp qui joue
-  only_move  : la recherche voit un seul bon coup (écart >= 150 cp avec le 2e, ou >= 90 % des visites)
+  only_move  : la recherche voit un seul bon coup (écart >= 150 cp avec le 2e coup)
   king_danger: même heuristique que les données Stockfish
 
 Diversité : début de partie tiré du livre d'ouvertures (0 à 8 coups), bruit de Dirichlet à la racine,
@@ -65,7 +65,10 @@ def play_game(mcts, book, tb, rng, sims, noise_alpha=0.3, temp_plies=20, max_pli
         total = sum(n for _, n, _ in visits)
         best_uci, best_n, best_q = visits[0]
         second_q = visits[1][2] if len(visits) > 1 and visits[1][1] >= 10 else None
-        only = int(n_legal > 1 and ((second_q is not None and cp(best_q) - cp(second_q) >= 150) or best_n >= 0.9 * total))
+        # même définition que les données Stockfish : écart >= 150 cp avec le 2e coup (vu assez pour être jugé).
+        # (Une première version comptait aussi « >= 90 % des visites » : 33 % de positions marquées contre 7,6 %
+        # chez Stockfish. La recherche concentre ses visites même quand plusieurs coups tiennent.)
+        only = int(n_legal > 1 and second_q is not None and cp(best_q) - cp(second_q) >= 150)
         rows.append({"fen": board.fen(), "best": best_uci, "q": float(r.root_value if total == 0 else best_q),
                      "only_move": only, "king_danger": king_danger(board), "turn": board.turn})
         # abandon
