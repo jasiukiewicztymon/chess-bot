@@ -19,7 +19,7 @@ jobs:
         include:
           - os: windows-latest
             name: windows-x64
-          - os: macos-14
+          - os: macos-latest
             name: macos-arm64
           - os: ubuntu-22.04
             name: linux-x64
@@ -74,7 +74,7 @@ jobs:
           curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML/$ORT_VERSION" \
             || curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML"
           curl -sSL -o dml.zip "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML"
-          unzip -q -o ort.zip -d ort && unzip -q -o dml.zip -d dml
+          mkdir -p ort dml && tar -xf ort.zip -C ort && tar -xf dml.zip -C dml
           cd -
           cp /tmp/ort/ort/runtimes/win-x64/native/*.dll dist/flair-${{ matrix.name }}/
           cp /tmp/ort/dml/bin/x64-win/DirectML.dll dist/flair-${{ matrix.name }}/
