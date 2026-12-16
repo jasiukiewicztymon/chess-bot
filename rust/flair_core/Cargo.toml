@@ -9,10 +9,26 @@ license = "Apache-2.0"
 name = "flair_core"
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "flair"
+path = "src/bin/flair.rs"
+required-features = ["standalone"]
+
+[features]
+default = ["python"]
+python = ["dep:pyo3", "dep:numpy"]
+# exécutable autonome : réseau via ONNX Runtime (bibliothèque chargée à l'exécution, livrée à côté de l'exécutable)
+standalone = ["dep:ort", "dep:flate2", "dep:serde_json", "dep:shakmaty-syzygy", "dep:rand"]
+
 [dependencies]
 shakmaty = "0.30"
-pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
-numpy = "0.30"
+pyo3 = { version = "0.30", features = ["abi3-py39"], optional = true }
+numpy = { version = "0.30", optional = true }
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-24", "cuda", "coreml", "directml"], optional = true }
+flate2 = { version = "1", optional = true }
+serde_json = { version = "1", optional = true }
+shakmaty-syzygy = { version = "0.28", optional = true }
+rand = { version = "0.9", optional = true }
 
 [profile.release]
 opt-level = 3

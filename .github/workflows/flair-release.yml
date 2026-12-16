@@ -1,0 +1,111 @@
+# Construit l'exécutable autonome de Flair pour Windows, macOS (Apple Silicon) et Linux,
+# avec le réseau (ONNX), ONNX Runtime, le livre d'ouvertures, puis vérifie qu'il répond en UCI.
+# Lancement : onglet Actions > « Flair : exécutables » > Run workflow, ou en poussant une étiquette flair-v*.
+name: "Flair : exécutables"
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["flair-v*"]
+
+env:
+  ORT_VERSION: "1.29.0"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x64
+          - os: macos-14
+            name: macos-arm64
+          - os: ubuntu-22.04
+            name: linux-x64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Compiler
+        working-directory: rust/flair_core
+        run: cargo build --release --no-default-features --features standalone --bin flair
+
+      - name: Assembler le dossier
+        run: |
+          D=dist/flair-${{ matrix.name }}
+          mkdir -p $D
+          cp models/flair/flair-large-v3b.onnx $D/flair.onnx
+          cp data/book/elite.json.gz $D/book.json.gz
+          cp rust/flair_core/README-flair.txt $D/LISEZMOI.txt
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp rust/flair_core/target/release/flair.exe $D/
+          else
+            cp rust/flair_core/target/release/flair $D/
+          fi
+
+      - name: ONNX Runtime (macOS, Core ML / Neural Engine)
+        if: runner.os == 'macOS'
+        run: |
+          gh release download v$ORT_VERSION -R microsoft/onnxruntime -p "onnxruntime-osx-arm64-$ORT_VERSION.tgz" -D /tmp/ort
+          tar xzf /tmp/ort/*.tgz -C /tmp/ort
+          cp /tmp/ort/onnxruntime-osx-arm64-*/lib/libonnxruntime.$ORT_VERSION.dylib dist/flair-${{ matrix.name }}/libonnxruntime.dylib
+
+      - name: ONNX Runtime (Linux, CUDA si présent sinon processeur)
+        if: runner.os == 'Linux'
+        run: |
+          gh release download v$ORT_VERSION -R microsoft/onnxruntime -p "onnxruntime-linux-x64-gpu-$ORT_VERSION.tgz" -D /tmp/ort \
+            || gh release download v$ORT_VERSION -R microsoft/onnxruntime -p "onnxruntime-linux-x64-$ORT_VERSION.tgz" -D /tmp/ort
+          tar xzf /tmp/ort/*.tgz -C /tmp/ort
+          L=$(ls -d /tmp/ort/onnxruntime-linux-x64*/lib)
+          cp $L/libonnxruntime.so.$ORT_VERSION dist/flair-${{ matrix.name }}/libonnxruntime.so
+          cp $L/libonnxruntime_providers_*.so dist/flair-${{ matrix.name }}/ 2>/dev/null || true
+
+      - name: ONNX Runtime (Windows, DirectML = n'importe quel GPU)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p /tmp/ort && cd /tmp/ort
+          curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML/$ORT_VERSION" \
+            || curl -sSL -o ort.zip "https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.DirectML"
+          curl -sSL -o dml.zip "https://www.nuget.org/api/v2/package/Microsoft.AI.DirectML"
+          unzip -q -o ort.zip -d ort && unzip -q -o dml.zip -d dml
+          cd -
+          cp /tmp/ort/ort/runtimes/win-x64/native/*.dll dist/flair-${{ matrix.name }}/
+          cp /tmp/ort/dml/bin/x64-win/DirectML.dll dist/flair-${{ matrix.name }}/
+
+      - name: Vérifier qu'il joue
+        run: |
+          cd dist/flair-${{ matrix.name }}
+          EXE=./flair; [ "${{ runner.os }}" = "Windows" ] && EXE=./flair.exe
+          { printf 'uci\nsetoption name OwnBook value false\nisready\nposition startpos moves e2e4 e7e5\ngo nodes 300\n'; sleep 60; echo quit; } | $EXE | tee /tmp/out.txt
+          grep -q "^bestmove [a-h][1-8]" /tmp/out.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flair-${{ matrix.name }}
+          path: dist/flair-${{ matrix.name }}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/flair-v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+      - name: Publier
+        run: |
+          cd dist
+          for d in flair-*; do zip -qr "$d.zip" "$d"; done
+          gh release create "${{ github.ref_name }}" -R "${{ github.repository }}" --title "Flair ${{ github.ref_name }}" \
+            --notes "Moteur d'échecs UCI autonome (Windows, macOS Apple Silicon, Linux). Voir LISEZMOI.txt dans chaque archive." *.zip
