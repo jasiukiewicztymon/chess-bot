@@ -428,3 +428,9 @@ que Flair ait le trait ou non : ce n'est donc pas un biais du camp au trait, et 
 qui sous-estime ces positions — pas de correction simple à faire sur les poids.
 
 **Moyenne de poids** (`flair.average`) : v3b ⊕ v4sp-full → `flair-large-moy.pt`, à départager en duel.
+
+**Moyenne de poids, résultat** : `flair-large-moy` (½ v3b + ½ v4sp-full) contre v4sp-full, même duel :
+49 V · 18 N · 33 D, **+56 Elo (IC 95 % −5 à +121)**. **Découverte 23 : faire la moyenne des poids de l'ancien et du
+nouveau réseau donne un réseau meilleur que les deux**, gratuitement (une seconde de calcul, aucune donnée).
+Les deux réseaux partent du même point (v3b) : leur moyenne lisse les excès de l'entraînement sur les parties contre
+soi-même tout en gardant leur apport. `flair-large-moy` devient le grand réseau par défaut.
