@@ -434,3 +434,20 @@ qui sous-estime ces positions — pas de correction simple à faire sur les poid
 nouveau réseau donne un réseau meilleur que les deux**, gratuitement (une seconde de calcul, aucune donnée).
 Les deux réseaux partent du même point (v3b) : leur moyenne lisse les excès de l'entraînement sur les parties contre
 soi-même tout en gardant leur apport. `flair-large-moy` devient le grand réseau par défaut.
+
+## 17 décembre — Flair « moy » contre Stockfish : ~2990
+
+Même mesure que la v3b (Mac seul, recherche Rust + Neural Engine, 1 s par coup ; Stockfish limité à 0,1 s) :
+
+| | contre 2800 | contre 3100 | Elo (IC 95 %) |
+|---|---|---|---|
+| v3b (15–16 déc.) | 5 · 8 · 7 (45 %) | 2 · 15 · 3 (48 %) | 2919 (2800 – 3036) |
+| **moy** (½ v3b + ½ v4sp-full) | **9 · 9 · 2 (67,5 %)** | **6 · 5 · 9 (42,5 %)** | **2992 (2874 – 3111)** |
+
+0 coup illégal ; 15 victoires de Flair par mat, 11 défaites, 14 nulles. Contre 3100 Flair joue beaucoup plus pour gagner
+(6 victoires contre 2) au prix de plus de défaites. **+73 Elo** sur la v3b contre Stockfish, cohérent avec les duels.
+Attention (journal du 16) : un premier essai de cette mesure avait été faussé par des parties contre soi-même qui
+tournaient en même temps sur le Mac : Flair n'avait alors que la moitié de sa puissance de calcul.
+
+Incident : la copie de v5sp téléchargée depuis Modal juste après la fin de l'entraînement était corrompue
+(bloc illisible) ; à retélécharger, et à vérifier systématiquement après chaque téléchargement.
