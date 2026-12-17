@@ -37,8 +37,9 @@ def refresh(username: str, n_games: int, seconds: float):
             stats = games.player_stats(username)
         except Exception:
             stats = {}
+        from .analyse import VERSION
         cache = {a["url"]: a for a in games.load("analyses.json", [])}
-        todo = [g for g in gs if g["url"] not in cache]
+        todo = [g for g in gs if g["url"] not in cache or cache[g["url"]].get("v") != VERSION]
         say(f"{len(gs)} parties trouvées, {len(todo)} nouvelles à analyser.")
         if todo:
             an = Analyser(seconds=seconds)
@@ -57,6 +58,11 @@ def refresh(username: str, n_games: int, seconds: float):
         urls = {g["url"] for g in gs}
         analyses = sorted((a for a in cache.values() if a["url"] in urls), key=lambda a: -a["end_time"])
         prof = build_profile(analyses, stats)
+        try:
+            from . import theory
+            prof["theory_links"] = theory.link_games(analyses)
+        except Exception as e:
+            say(f"  théorie : {e}")
         games.save(prof, "profil.json")
         rating = prof.get("rating_now") or 1200
         say("Ouvertures : comparaison avec les joueurs un peu plus forts (explorateur Lichess)…")
@@ -118,6 +124,15 @@ class Handler(BaseHTTPRequestHandler):
                         "profile": prof, "openings": games.load("ouvertures.json", []),
                         "puzzles": games.load("puzzles.json", []), "puzzle_rating": prog.get("rating"),
                         "puzzles_done": len(prog.get("done", []))})
+        elif u.path == "/api/games":
+            keep = ("url", "color", "my_rating", "opp_rating", "opp_name", "result", "score", "accuracy", "opening",
+                    "time_class", "end_time")
+            rows = [{k: a.get(k) for k in keep} | {"blunders": sum(1 for m in a.get("moves", []) if m.get("level") == "gaffe")}
+                    for a in games.load("analyses.json", [])]
+            self._json(sorted(rows, key=lambda r: -(r["end_time"] or 0)))
+        elif u.path == "/api/theory":
+            from . import theory
+            self._json(theory.library())
         elif u.path == "/api/game":
             url = parse_qs(u.query).get("url", [""])[0]
             a = next((x for x in games.load("analyses.json", []) if x["url"] == url), None)

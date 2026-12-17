@@ -18,6 +18,7 @@ VAL = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUE
 NAMES = {chess.PAWN: "pion", chess.KNIGHT: "cavalier", chess.BISHOP: "fou", chess.ROOK: "tour", chess.QUEEN: "dame",
          chess.KING: "roi"}
 MATE = 10000
+VERSION = 2  # incrémenter quand le contenu de l'analyse change : le cache est alors refait
 
 
 def find_stockfish():
@@ -168,6 +169,36 @@ class Analyser:
                 continue
             multipv = 2 if pos.turn == me else 1
             infos.append(self.engine.analyse(pos, self.limit, multipv=multipv))
+        # toute la partie, demi-coup par demi-coup (pour la revue) : éval côté Blancs, meilleur coup, meilleure suite
+        evals = []
+        for k, pos in enumerate(positions):
+            if infos[k] is None:
+                evals.append(MATE if pos.is_checkmate() and pos.turn == chess.BLACK else -MATE if pos.is_checkmate() else 0)
+            else:
+                evals.append(cp_of(infos[k][0]["score"], chess.WHITE))
+        plies = []
+        for i, node in enumerate(nodes):
+            pos = positions[i]
+            mover = pos.turn
+            rec = {"san": pos.san(node.move), "uci": node.move.uci(), "fen": pos.fen(), "me": mover == me}
+            if infos[i] is not None and infos[i][0].get("pv"):
+                pv = infos[i][0]["pv"]
+                rec["best_uci"], rec["best"] = pv[0].uci(), pos.san(pv[0])
+                b, line = pos.copy(), []
+                for mv in pv[:8]:
+                    if not b.is_legal(mv):
+                        break
+                    line.append(b.san(mv))
+                    b.push(mv)
+                rec["pv"] = line
+                sign = 1 if mover == chess.WHITE else -1
+                drop = win_chances(sign * evals[i]) - win_chances(sign * evals[i + 1])
+                rec["drop"] = round(drop, 3)
+                if node.move != pv[0]:
+                    rec["level"] = "gaffe" if drop >= 0.3 else "erreur" if drop >= 0.2 else "imprécision" if drop >= 0.1 else None
+                    if rec["level"] is None:
+                        del rec["level"]
+            plies.append(rec)
         moves, accs = [], []
         for i, node in enumerate(nodes):
             pos = positions[i]
@@ -187,6 +218,7 @@ class Analyser:
             best_move = best_info["pv"][0]
             second_cp = cp_of(infos[i][1]["score"], me) if len(infos[i]) > 1 else None
             rec = {"ply": i, "move_no": pos.fullmove_number, "played": pos.san(node.move), "best": pos.san(best_move),
+                   "played_uci": node.move.uci(), "best_uci": best_move.uci(), "pv": plies[i].get("pv", []),
                    "before": best_cp, "after": after_cp, "drop": round(drop, 3), "accuracy": round(acc, 1),
                    "phase": phase(pos), "fen": pos.fen()}
             if drop >= 0.3:
@@ -226,6 +258,7 @@ class Analyser:
                                                          "timevsinsufficient") else 0.0
         return {**{k: game_info[k] for k in ("url", "color", "my_rating", "opp_rating", "opp_name", "result", "eco",
                                              "time_class", "end_time")},
+                "v": VERSION, "plies": plies, "evals": evals, "start_fen": positions[0].fen(),
                 "pgn": game_info["pgn"], "score": score, "accuracy": round(sum(accs) / max(1, len(accs)), 1), "moves": moves,
                 "opening": opening_name(game_info.get("eco", ""), game)}
 

@@ -38,7 +38,7 @@
   .bar i { display: block; height: 100%; background: var(--accent); }
   .weak { border-top: 1px solid var(--line); padding: 12px 0; }
   .weak:first-child { border-top: 0; }
-  .weak b { display: block; }
+  .weak > b:first-child { display: block; }
   .muted { color: var(--muted); }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
@@ -60,6 +60,28 @@
   .gaffe { color: var(--bad); } .erreur { color: var(--warn); }
   svg.spark { width: 100%; height: 60px; }
   .hidden { display: none; }
+  .board { position: relative; }
+  .board svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+  .tools button { padding: 6px 12px; font-size: 14px; }
+  button.on { border-color: var(--fg); }
+  .moves { display: grid; grid-template-columns: 38px 1fr 1fr; max-height: 300px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+  .moves div { padding: 3px 8px; }
+  .moves .n { color: var(--muted); }
+  .moves .mv { cursor: pointer; border-radius: 4px; }
+  .moves .mv:hover { background: rgba(127,127,127,.1); }
+  .moves .mv.cur { background: rgba(127,127,127,.22); }
+  .g-gaffe { color: var(--bad); font-weight: 600; } .g-erreur { color: var(--warn); font-weight: 600; } .g-imprécision { color: #c9a227; }
+  svg.evalg { width: min(440px, 88vw); height: 70px; display: block; margin-top: 8px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  .back { margin-bottom: 12px; }
+  .ocard { cursor: pointer; }
+  .ocard:hover { border-color: var(--fg); }
+  .vtabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .vtabs button { font-size: 13px; padding: 5px 10px; }
+  .note { min-height: 64px; }
+  ul.ideas { margin: 6px 0 0; padding-left: 18px; } ul.ideas li { margin: 4px 0; }
+  .legend { font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 4px 0 10px; }
 </style>
 </head>
 <body>
@@ -74,31 +96,83 @@
 <nav>
   <button data-tab="profil" class="on">Mon profil</button>
   <button data-tab="moments">Mes moments clés</button>
+  <button data-tab="parties">Mes parties</button>
   <button data-tab="puzzles">Puzzles</button>
   <button data-tab="ouvertures">Ouvertures</button>
 </nav>
 <main>
   <section id="profil"></section>
+
   <section id="moments" class="hidden">
     <div class="row">
-      <div><div class="board" id="mboard"></div><p class="muted" id="mhelp">Choisis un moment à droite, puis cherche le meilleur coup sur l'échiquier.</p></div>
-      <div class="side"><div id="mtext"></div><div class="list" id="mlist"></div></div>
+      <div><div class="board" id="mboard"></div>
+        <p class="legend"><i style="background:#2f8c50"></i>meilleur coup <i style="background:#c8452f"></i>ton coup</p></div>
+      <div class="side"><div id="mtext"><p class="muted">Choisis un moment ci-dessous : l'échiquier se place juste avant ton erreur. Cherche le meilleur coup, ou utilise les boutons pour voir les deux coups.</p></div>
+        <div class="tools hidden" id="mtools">
+          <button id="mmine">Mon coup</button><button id="mbest">Le bon coup</button><button id="mboth">Les deux</button>
+          <button id="mline">Jouer la meilleure suite</button><button id="mretry">Réessayer</button><button class="primary" id="mgame">Revoir dans la partie</button>
+        </div>
+        <div class="list" id="mlist"></div></div>
     </div>
   </section>
+
+  <section id="parties" class="hidden">
+    <div id="glistwrap"><div class="list" id="glist"></div></div>
+    <div id="review" class="hidden">
+      <button class="back" id="gback">← Toutes mes parties</button>
+      <div class="row">
+        <div><div class="board" id="gboard"></div><svg class="evalg" id="geval" preserveAspectRatio="none"></svg>
+          <div class="tools">
+            <button id="gfirst">⏮</button><button id="gprev">◀</button><button id="gnext">▶</button><button id="glast">⏭</button>
+            <button id="gflip">Retourner</button><button id="gerr">Erreur suivante</button>
+          </div>
+          <p class="legend">Flèches du clavier ← → pour avancer. <i style="background:#2f8c50"></i>meilleur coup <i style="background:#c8452f"></i>coup joué</p></div>
+        <div class="side"><div id="ghead"></div><div id="ginfo" class="msg note"></div>
+          <div class="tools"><button id="gpv">Jouer la meilleure suite</button><button id="gbefore">Voir avant le coup</button></div>
+          <div class="moves" id="gmoves"></div></div>
+      </div>
+    </div>
+  </section>
+
   <section id="puzzles" class="hidden">
     <div class="row">
       <div><div class="board" id="pboard"></div></div>
       <div class="side">
         <div id="pinfo"></div>
         <div id="pmsg"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <div class="tools">
           <button id="phint">Indice</button><button id="psol">Voir la solution</button>
           <button class="primary" id="pnext">Puzzle suivant</button><button id="pmore">Nouvelle série</button>
         </div>
       </div>
     </div>
   </section>
-  <section id="ouvertures" class="hidden"></section>
+
+  <section id="ouvertures" class="hidden">
+    <div id="olib"></div>
+    <div id="odetail" class="hidden">
+      <button class="back" id="oback">← Toutes les ouvertures</button>
+      <div id="ohead"></div>
+      <div class="vtabs" id="ovtabs"></div>
+      <div class="row">
+        <div><div class="board" id="oboard"></div>
+          <div class="tools">
+            <button id="ofirst">⏮</button><button id="oprev">◀</button><button id="onext">▶</button><button id="olast">⏭</button>
+            <button id="oflip">Retourner</button>
+          </div></div>
+        <div class="side">
+          <div id="oidea" class="muted"></div>
+          <div id="onote" class="msg note"></div>
+          <div class="tools">
+            <button class="primary" id="oquizw">M'entraîner avec les Blancs</button><button class="primary" id="oquizb">M'entraîner avec les Noirs</button>
+            <button id="oshow">Montrer le prochain coup</button>
+          </div>
+          <div class="moves" id="omoves"></div>
+        </div>
+      </div>
+      <div id="omine"></div>
+    </div>
+  </section>
 </main>
 
 <script type="module">
@@ -114,10 +188,20 @@ const THEMES = { fork: "fourchette", pin: "clouage", skewer: "enfilade", hanging
   backRankMate: "mat du couloir", promotion: "promotion", doubleCheck: "échec double", intermezzo: "coup intermédiaire" };
 const KIND = { en_prise: "pièce en prise", tactique_subie: "tactique adverse", tactique_ratee: "tactique ratée",
   mat_subi: "mat non vu", coup_unique: "coup unique", autre: "plan" };
+const GL = { gaffe: "??", erreur: "?", "imprécision": "?!" };
+const GREEN = "rgba(47,140,80,.85)", RED = "rgba(200,69,47,.8)", BLUE = "rgba(40,110,200,.8)";
+// pièces en français dans le texte (notation algébrique française : R D T F C)
+const FRP = { K: "R", Q: "D", R: "T", B: "F", N: "C" };
+const frText = t => (t || "").replace(/\b([KQRBN])(?=[a-h]?[1-8]?x?[a-h][1-8])/g, c => FRP[c]);
+const fr = san => san ? san.replace(/^[KQRBN]/, c => FRP[c]).replace(/=([QRBN])/, (_, c) => "=" + FRP[c]) : san;
 let S = {};
 
 function makeBoard(el, onMove) {
-  const st = { chess: new Chess(), orient: "w", sel: null, last: null, enabled: true };
+  const st = { chess: new Chess(), orient: "w", sel: null, last: null, enabled: true, arrows: [] };
+  function xy(sq) {
+    const f = "abcdefgh".indexOf(sq[0]), r = +sq[1];
+    return st.orient === "w" ? [f + .5, 8 - r + .5] : [7 - f + .5, r - 1 + .5];
+  }
   function render() {
     el.innerHTML = "";
     const files = "abcdefgh";
@@ -133,6 +217,19 @@ function makeBoard(el, onMove) {
       d.onclick = () => click(sq);
       el.appendChild(d);
     }
+    if (st.arrows.length) {
+      const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("viewBox", "0 0 8 8"); svg.setAttribute("class", "arrows");
+      let defs = "";
+      st.arrows.forEach((a, i) => {
+        const [x1, y1] = xy(a.from), [x2, y2] = xy(a.to), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+        const ex = x2 - dx / L * .32, ey = y2 - dy / L * .32;
+        defs += `<marker id="ah${i}${el.id}" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto" markerUnits="strokeWidth"><path d="M0,0 L4,2 L0,4 z" fill="${a.color}"/></marker>`;
+        svg.innerHTML += `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${a.color}" stroke-width=".17" stroke-linecap="round" marker-end="url(#ah${i}${el.id})"/>`;
+      });
+      svg.innerHTML = `<defs>${defs}</defs>` + svg.innerHTML;
+      el.appendChild(svg);
+    }
   }
   function click(sq) {
     if (!st.enabled) return;
@@ -146,10 +243,17 @@ function makeBoard(el, onMove) {
   }
   return {
     st, render,
-    set(fen, orient) { st.chess.load(fen); if (orient) st.orient = orient; st.sel = null; st.last = null; render(); },
-    play(m) { const mv = st.chess.move(m); st.last = mv ? { from: mv.from, to: mv.to } : null; render(); return mv; },
+    set(fen, orient) { st.chess.load(fen); if (orient) st.orient = orient; st.sel = null; st.last = null; st.arrows = []; render(); },
+    play(m) { let mv = null; try { mv = st.chess.move(m); } catch (e) { mv = null; } st.last = mv ? { from: mv.from, to: mv.to } : null; render(); return mv; },
+    arrows(list) { st.arrows = list.filter(Boolean); render(); },
+    flip() { st.orient = st.orient === "w" ? "b" : "w"; render(); },
   };
 }
+const U = (u, color) => u ? { from: u.slice(0, 2), to: u.slice(2, 4), color } : null;
+function uci(u) { return { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || "q" }; }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const wc = cp => 2 / (1 + Math.exp(-0.00368208 * Math.max(-1500, Math.min(1500, cp)))) - 1;
+const evtxt = cp => Math.abs(cp) > 9000 ? (cp > 0 ? "#" : "-#") + (10000 - Math.abs(cp)) : (cp > 0 ? "+" : "") + (cp / 100).toFixed(1);
 
 async function api(path, body) {
   const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
@@ -166,7 +270,7 @@ async function load() {
     st.rapid ? `<span class="chip">rapide <b>${st.rapid.rating}</b></span>` : "",
     st.blitz ? `<span class="chip">blitz <b>${st.blitz.rating}</b></span>` : "",
     S.puzzle_rating ? `<span class="chip">puzzles ici <b>${S.puzzle_rating}</b></span>` : ""].join("");
-  renderProfile(); renderMoments(); renderOpenings();
+  renderProfile(); renderMoments(); renderGames(); renderOpenings();
   if (!pz.list.length && S.puzzles.length) { pz.list = S.puzzles; pz.i = 0; showPuzzle(); }
   if (S.busy) setTimeout(load, 2000);
 }
@@ -198,7 +302,7 @@ function renderProfile() {
     </div>`;
 }
 
-// ---------------- moments clés (tes propres positions, en exercice)
+// ---------------- moments clés : ta position juste avant l'erreur, en exercice
 const mb = makeBoard(document.getElementById("mboard"), onMomentMove);
 let cur = null;
 function renderMoments() {
@@ -210,18 +314,122 @@ function renderMoments() {
 function openMoment(m) {
   cur = m; mb.st.enabled = true;
   mb.set(m.fen, m.fen.split(" ")[1]);
-  document.getElementById("mtext").innerHTML = `<div class="msg">Dans ta partie, tu as joué <b>${m.played}</b>. Trouve mieux.</div>`;
+  document.getElementById("mtools").classList.remove("hidden");
+  document.getElementById("mtext").innerHTML = `<div class="msg">Coup ${m.move_no}, contre ${m.opp || "ton adversaire"}. Dans la partie, tu as joué un coup qui a coûté cher. Trouve le meilleur coup.</div>`;
+}
+function explainMoment(prefix) {
+  const m = cur;
+  document.getElementById("mtext").innerHTML = (prefix || "") + `<div class="msg">Tu as joué <b class="gaffe">${fr(m.played)}</b> ; le meilleur coup était <b style="color:var(--accent)">${fr(m.best)}</b>.</div><p>${frText(m.explication)}</p>`
+    + (m.pv && m.pv.length > 1 ? `<p class="muted">Meilleure suite : ${m.pv.map(fr).join(" ")}</p>` : "")
+    + (m.wdl ? `<p class="muted">Flair, avant le coup : ${Math.round(m.wdl[0] * 100)} % de gain, ${Math.round(m.wdl[1] * 100)} % de nulle, ${Math.round(m.wdl[2] * 100)} % de perte.</p>` : "");
 }
 function onMomentMove(mv) {
   if (!cur) return;
   const r = mb.play(mv); if (!r) return;
   mb.st.enabled = false;
   const good = r.san.replace(/[+#]/, "") === cur.best.replace(/[+#]/, "");
-  document.getElementById("mtext").innerHTML = `<div class="msg ${good ? "ok" : "no"}">${good ? "Bien vu : " : "Pas tout à fait. Le meilleur coup était "}<b>${cur.best}</b>.</div><p>${cur.explication}</p>`
-    + (cur.wdl ? `<p class="muted">Flair, avant le coup : ${Math.round(cur.wdl[0] * 100)} % de gain, ${Math.round(cur.wdl[1] * 100)} % de nulle, ${Math.round(cur.wdl[2] * 100)} % de perte.</p>` : "")
-    + `<button onclick="window.retry()">Réessayer</button>`;
+  mb.set(cur.fen); mb.arrows([U(r.from + r.to, good ? GREEN : BLUE), good ? null : U(cur.best_uci, GREEN)]);
+  explainMoment(`<div class="msg ${good ? "ok" : "no"}">${good ? "Bien vu, c'est le bon coup !" : `Pas tout à fait : tu as essayé <b>${fr(r.san)}</b> (flèche bleue).`}</div>`);
 }
-window.retry = () => cur && openMoment(cur);
+document.getElementById("mmine").onclick = () => { if (!cur) return; mb.set(cur.fen); mb.st.enabled = false; mb.arrows([U(cur.played_uci, RED)]); explainMoment(); };
+document.getElementById("mbest").onclick = () => { if (!cur) return; mb.set(cur.fen); mb.st.enabled = false; mb.arrows([U(cur.best_uci, GREEN)]); explainMoment(); };
+document.getElementById("mboth").onclick = () => { if (!cur) return; mb.set(cur.fen); mb.st.enabled = false; mb.arrows([U(cur.played_uci, RED), U(cur.best_uci, GREEN)]); explainMoment(); };
+document.getElementById("mretry").onclick = () => cur && openMoment(cur);
+document.getElementById("mline").onclick = async () => {
+  if (!cur || !cur.pv) return;
+  mb.set(cur.fen); mb.st.enabled = false; explainMoment();
+  for (const san of cur.pv) { await sleep(700); if (!mb.play(san)) break; }
+};
+document.getElementById("mgame").onclick = () => cur && openGame(cur.url, cur.ply + 1);
+
+// ---------------- mes parties : revue coup par coup
+let GAMES = [], G = null, gi = 0, gview = null;
+const gb = makeBoard(document.getElementById("gboard"), () => {});
+gb.st.enabled = false;
+async function renderGames() {
+  GAMES = await api("/api/games");
+  const res = r => r.score === 1 ? "victoire" : r.score === 0.5 ? "nulle" : "défaite";
+  document.getElementById("glist").innerHTML = GAMES.map((g, i) => `<div class="item" data-i="${i}"><b>${g.color === "white" ? "Blancs" : "Noirs"}</b> contre ${g.opp_name} (${g.opp_rating}) · <span class="${g.score === 0 ? "gaffe" : ""}">${res(g)}</span> · ${g.opening}<br>
+    <span class="tag">précision ${g.accuracy} %</span>${g.blunders ? `<span class="tag">${g.blunders} gaffe(s)</span>` : ""}<span class="tag">${g.time_class}</span><span class="tag">${new Date(g.end_time * 1000).toLocaleDateString("fr")}</span></div>`).join("")
+    || '<p class="muted" style="padding:12px">Lance une analyse pour voir tes parties.</p>';
+  document.querySelectorAll("#glist .item").forEach(d => d.onclick = () => openGame(GAMES[+d.dataset.i].url, 0));
+}
+async function openGame(url, ply) {
+  tab("parties");
+  G = await api("/api/game?url=" + encodeURIComponent(url));
+  if (!G.plies) { alert("Cette partie a été analysée avec l'ancienne version : clique sur « Mettre à jour mon analyse »."); return; }
+  G.mine = {}; (G.moves || []).forEach(m => { if (m.explication) G.mine[m.ply] = m; });
+  document.getElementById("glistwrap").classList.add("hidden");
+  document.getElementById("review").classList.remove("hidden");
+  gb.st.orient = G.color === "white" ? "w" : "b";
+  const res = G.score === 1 ? "victoire" : G.score === 0.5 ? "nulle" : "défaite";
+  document.getElementById("ghead").innerHTML = `<h3 style="margin:0 0 4px">${G.color === "white" ? "Blancs" : "Noirs"} contre ${G.opp_name} (${G.opp_rating}) · ${res}</h3><p class="muted" style="margin:0 0 8px">${G.opening} · ta précision ${G.accuracy} %</p>`;
+  const mv = document.getElementById("gmoves"); let h = "";
+  G.plies.forEach((p, i) => {
+    if (i % 2 === 0) h += `<div class="n">${i / 2 + 1}.</div>`;
+    h += `<div class="mv" data-k="${i + 1}">${fr(p.san)}<span class="g-${p.level || ""}">${p.level ? GL[p.level] : ""}</span></div>`;
+  });
+  if (G.plies.length % 2) h += "<div></div>";
+  mv.innerHTML = h;
+  mv.querySelectorAll(".mv").forEach(d => d.onclick = () => gshow(+d.dataset.k));
+  drawEval();
+  gshow(ply || 0);
+}
+function drawEval() {
+  const ev = G.evals, n = ev.length - 1, el = document.getElementById("geval");
+  el.setAttribute("viewBox", `0 0 ${Math.max(1, n)} 2`);
+  const pts = ev.map((c, i) => `${i},${1 - wc(c)}`).join(" ");
+  let dots = "";
+  G.plies.forEach((p, i) => { if (p.level === "gaffe" || p.level === "erreur") dots += `<line x1="${i + 1}" x2="${i + 1}" y1="0" y2="2" stroke="${p.level === "gaffe" ? "#c8452f" : "#d19a2a"}" stroke-width="2" vector-effect="non-scaling-stroke" opacity=".8"/>`; });
+  el.innerHTML = `<rect x="0" y="0" width="${n}" height="2" fill="#3b3b3d"/><polygon points="0,2 ${pts} ${n},2" fill="#ececec"/>`
+    + `<line x1="0" x2="${n}" y1="1" y2="1" stroke="#999" stroke-width="1" vector-effect="non-scaling-stroke"/>${dots}`
+    + `<line id="gcur" x1="0" x2="0" y1="0" y2="2" stroke="#2f8c50" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+  el.onclick = e => { const r = el.getBoundingClientRect(); gshow(Math.round((e.clientX - r.left) / r.width * n)); };
+}
+function gshow(k, before) {
+  if (!G) return;
+  k = Math.max(0, Math.min(G.plies.length, k)); gi = k; gview = null;
+  const p = G.plies[k - 1];
+  if (!p) { gb.set(G.start_fen); gb.arrows([]); }
+  else if (before) { gb.set(p.fen); gb.arrows([U(p.uci, p.level ? RED : BLUE), p.best_uci && p.best_uci !== p.uci ? U(p.best_uci, GREEN) : null]); }
+  else {
+    gb.set(p.fen); gb.play(uci(p.uci));
+    gb.st.arrows = [p.level ? U(p.uci, RED) : null, p.level && p.best_uci ? U(p.best_uci, GREEN) : null].filter(Boolean); gb.render();
+  }
+  document.querySelectorAll("#gmoves .mv").forEach(d => d.classList.toggle("cur", +d.dataset.k === k));
+  const c = document.querySelector(`#gmoves .mv[data-k="${k}"]`); if (c) c.scrollIntoView({ block: "nearest" });
+  const line = document.getElementById("gcur"); if (line) { line.setAttribute("x1", k); line.setAttribute("x2", k); }
+  const info = document.getElementById("ginfo");
+  if (!p) { info.innerHTML = `Position de départ. Avance avec ▶ ou les flèches du clavier. Les coups marqués <span class="g-gaffe">??</span>, <span class="g-erreur">?</span> et <span class="g-imprécision">?!</span> sont les gaffes, erreurs et imprécisions.`; return; }
+  const who = p.me ? "Toi" : "Ton adversaire", ev = evtxt(G.evals[k]);
+  let t = `<b>${Math.ceil(k / 2)}${k % 2 ? "." : "…"} ${fr(p.san)}</b> <span class="g-${p.level || ""}">${p.level ? GL[p.level] + " " + p.level : ""}</span> <span class="muted">· ${who} · éval ${ev}</span><br>`;
+  if (p.level) t += `Meilleur coup : <b style="color:var(--accent)">${fr(p.best)}</b>${p.pv && p.pv.length > 1 ? ` <span class="muted">(suite : ${p.pv.map(fr).join(" ")})</span>` : ""}.`;
+  else if (p.best && p.best === p.san) t += `<span style="color:var(--accent)">Meilleur coup.</span>`;
+  else t += `<span class="muted">Bon coup.${p.best ? ` Stockfish préférait ${fr(p.best)}, de peu.` : ""}</span>`;
+  const m = G.mine[k - 1]; if (m) t += `<p style="margin:8px 0 0">${frText(m.explication)}</p>`;
+  if (!p.me && p.level === "gaffe") t += `<p style="margin:8px 0 0" class="muted">L'adversaire s'est trompé : regarde si tu as profité de l'occasion au coup suivant.</p>`;
+  info.innerHTML = t;
+}
+document.getElementById("gfirst").onclick = () => gshow(0);
+document.getElementById("gprev").onclick = () => gshow(gi - 1);
+document.getElementById("gnext").onclick = () => gshow(gi + 1);
+document.getElementById("glast").onclick = () => G && gshow(G.plies.length);
+document.getElementById("gflip").onclick = () => gb.flip();
+document.getElementById("gbefore").onclick = () => gshow(gi, true);
+document.getElementById("gerr").onclick = () => { if (!G) return; const j = G.plies.findIndex((p, i) => i >= gi && p.me && (p.level === "gaffe" || p.level === "erreur")); if (j >= 0) gshow(j + 1); };
+document.getElementById("gpv").onclick = async () => {
+  if (!G || !gi) return; const p = G.plies[gi - 1]; if (!p.pv) return;
+  const token = {}; gview = token; gb.set(p.fen); gb.arrows([]);
+  for (const san of p.pv) { await sleep(650); if (gview !== token || !gb.play(san)) break; }
+};
+document.getElementById("gback").onclick = () => { G = null; document.getElementById("review").classList.add("hidden"); document.getElementById("glistwrap").classList.remove("hidden"); };
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("parties").classList.contains("hidden") && G) {
+    if (e.key === "ArrowRight") gshow(gi + 1); if (e.key === "ArrowLeft") gshow(gi - 1);
+  } else if (!document.getElementById("odetail").classList.contains("hidden") && O && !quiz) {
+    if (e.key === "ArrowRight") oshow(oi + 1); if (e.key === "ArrowLeft") oshow(oi - 1);
+  }
+});
 
 // ---------------- puzzles
 const pz = { list: [], i: 0, step: 0, failed: false };
@@ -236,7 +444,6 @@ function showPuzzle() {
     <p class="muted">${me === "w" ? "Les Blancs" : "Les Noirs"} jouent. ${p.themes.filter(t => THEMES[t]).slice(0, 3).map(t => `<span class="tag">${THEMES[t]}</span>`).join("")}</p>`;
   document.getElementById("pmsg").innerHTML = "";
 }
-function uci(u) { return { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || "q" }; }
 function onPuzzleMove(mv) {
   const p = pz.list[pz.i], expected = p.moves[pz.step];
   const r = pb.play(mv); if (!r) return;
@@ -248,7 +455,8 @@ function onPuzzleMove(mv) {
     setTimeout(() => { pb.play(uci(p.moves[pz.step])); pz.step++; pb.st.enabled = true; }, 450);
   } else {
     pz.failed = true; pb.st.enabled = false;
-    document.getElementById("pmsg").innerHTML = `<div class="msg no">Ce n'est pas le coup. Regarde la solution, ou passe au suivant.</div>`;
+    pb.arrows([U(r.from + r.to, RED), U(expected, GREEN)]);
+    document.getElementById("pmsg").innerHTML = `<div class="msg no">Ce n'est pas le coup : la flèche verte montre le bon. Regarde la solution, ou passe au suivant.</div>`;
     record(false);
   }
 }
@@ -266,7 +474,8 @@ document.getElementById("pnext").onclick = () => { if (pz.i < pz.list.length - 1
 document.getElementById("psol").onclick = () => {
   const p = pz.list[pz.i]; record(false); pz.failed = true;
   const c = new Chess(p.fen); const sans = p.moves.map(u => c.move(uci(u)).san);
-  document.getElementById("pmsg").innerHTML = `<div class="msg">Solution : ${sans.slice(1).join(" ")}</div>`;
+  pb.arrows([U(p.moves[pz.step], GREEN)]);
+  document.getElementById("pmsg").innerHTML = `<div class="msg">Solution : ${sans.slice(1).map(fr).join(" ")}</div>`;
 };
 document.getElementById("phint").onclick = () => {
   const p = pz.list[pz.i]; const sq = p.moves[pz.step].slice(0, 2);
@@ -274,23 +483,101 @@ document.getElementById("phint").onclick = () => {
 };
 document.getElementById("pmore").onclick = async () => { await api("/api/more_puzzles", {}); pz.list = []; await load(); };
 
-// ---------------- ouvertures
-function renderOpenings() {
-  const p = S.profile || {}, el = document.getElementById("ouvertures");
+// ---------------- ouvertures : bibliothèque guidée + tes parties
+let LIB = null, O = null, OV = 0, oi = 0, quiz = null;
+const ob = makeBoard(document.getElementById("oboard"), onOpeningMove);
+async function renderOpenings() {
+  if (!LIB) LIB = await api("/api/theory");
+  const p = S.profile || {}, links = p.theory_links || {};
   const rows = (p.openings || []).map(o => `<tr><td>${o.name}</td><td>${o.color === "white" ? "Blancs" : "Noirs"}</td><td>${o.games}</td><td>${o.score} %</td><td>${o.accuracy} %</td></tr>`).join("");
-  const div = (S.openings || []).map(d => `<div class="weak"><b>${d.opening}, coup ${d.move_no}</b>Tu joues <b>${d.played}</b> (${d.share_mine} % des joueurs ${d.bands.replace(",", "–")}). Les joueurs plus forts jouent surtout <b>${d.stronger}</b> (${d.share_stronger} %), sur ${d.games.toLocaleString("fr")} parties.</div>`).join("");
-  el.innerHTML = `<div class="card"><h3>Tes ouvertures</h3><table><tr><th>Ouverture</th><th>Couleur</th><th>Parties</th><th>Score</th><th>Précision</th></tr>${rows}</table></div>
+  const div = (S.openings || []).map(d => `<div class="weak"><b>${d.opening}, coup ${d.move_no}</b>Tu joues <b>${fr(d.played)}</b> (${d.share_mine} % des joueurs ${d.bands.replace(",", "–")}). Les joueurs plus forts jouent surtout <b>${fr(d.stronger)}</b> (${d.share_stronger} %), sur ${d.games.toLocaleString("fr")} parties.</div>`).join("");
+  const sorted = [...LIB].sort((a, b) => ((links[b.id] || {}).games || 0) - ((links[a.id] || {}).games || 0));
+  const cards = sorted.map(o => { const l = links[o.id];
+    return `<div class="card ocard" data-id="${o.id}"><h3>${o.eco}</h3><b>${o.name}</b><div class="muted" style="font-size:13px;margin-top:4px">${o.variations.length} variante(s) guidée(s)</div>${l ? `<div style="margin-top:6px"><span class="tag" style="border-color:var(--accent);color:var(--accent)">tu la joues · ${l.games} partie(s) · ${l.score} %</span></div>` : ""}</div>`; }).join("");
+  document.getElementById("olib").innerHTML = `
+    <div class="card"><h3>Apprendre la théorie</h3><p class="muted" style="margin:0 0 12px">Chaque variante se joue coup par coup avec l'idée derrière chaque coup. Ensuite, entraîne-toi à la rejouer de mémoire. Les ouvertures que tu joues sont en premier.</p><div class="grid">${cards}</div></div>
+    ${rows ? `<div class="card" style="margin-top:14px"><h3>Tes ouvertures (d'après tes parties)</h3><table><tr><th>Ouverture</th><th>Couleur</th><th>Parties</th><th>Score</th><th>Précision</th></tr>${rows}</table></div>` : ""}
     <div class="card" style="margin-top:14px"><h3>Là où tu t'écartes des joueurs un peu plus forts</h3>${div || '<p class="muted">Rien trouvé (ou explorateur Lichess indisponible pour l\'instant).</p>'}</div>`;
+  document.querySelectorAll("#olib .ocard").forEach(d => d.onclick = () => openOpening(d.dataset.id));
 }
+function openOpening(id, vi) {
+  O = LIB.find(o => o.id === id); if (!O) return;
+  document.getElementById("olib").classList.add("hidden");
+  document.getElementById("odetail").classList.remove("hidden");
+  document.getElementById("ohead").innerHTML = `<h2 style="margin:0 0 4px;font-size:22px">${O.name} <span class="muted" style="font-size:14px;font-weight:400">${O.eco}</span></h2><p style="margin:0 0 6px">${O.intro}</p><ul class="ideas">${O.ideas.map(i => `<li>${i}</li>`).join("")}</ul>`;
+  const links = ((S.profile || {}).theory_links || {})[O.id];
+  document.getElementById("omine").innerHTML = links ? `<div class="card" style="margin-top:18px"><h3>Tes parties dans cette ouverture · ${links.games} partie(s), score ${links.score} %</h3>${links.links.map(l =>
+    `<div class="weak item" data-url="${encodeURIComponent(l.url)}" data-ply="${l.ply ?? 0}"><b>${l.color === "white" ? "Blancs" : "Noirs"} contre ${l.opp} · ${l.variation_name}</b>${l.played ? `Sortie de la théorie au coup ${l.move_no} par <b>${l.who}</b> : ${fr(l.played)} au lieu de <b>${fr(l.book)}</b>${l.drop != null && l.drop >= 0.1 ? ` <span class="gaffe">(coup douteux selon Stockfish)</span>` : ""}. <span class="muted">${l.book_note}</span>` : `<span class="muted">Toute la variante jouée selon la théorie.</span>`}</div>`).join("")}</div>` : "";
+  document.querySelectorAll("#omine .item").forEach(d => d.onclick = () => openGame(decodeURIComponent(d.dataset.url), +d.dataset.ply + 1));
+  pickVariation(vi || 0);
+}
+function pickVariation(vi) {
+  OV = vi; quiz = null;
+  document.getElementById("ovtabs").innerHTML = O.variations.map((v, i) => `<button class="${i === vi ? "on" : ""}" data-i="${i}">${v.name}</button>`).join("");
+  document.querySelectorAll("#ovtabs button").forEach(b => b.onclick = () => pickVariation(+b.dataset.i));
+  const v = O.variations[vi];
+  document.getElementById("oidea").innerHTML = `<p style="margin:0 0 6px"><b>L'idée :</b> ${v.idea}</p>`;
+  const mv = document.getElementById("omoves"); let h = "";
+  v.steps.forEach((s, i) => { if (i % 2 === 0) h += `<div class="n">${i / 2 + 1}.</div>`; h += `<div class="mv" data-k="${i + 1}">${fr(s.san)}</div>`; });
+  if (v.steps.length % 2) h += "<div></div>";
+  mv.innerHTML = h; mv.querySelectorAll(".mv").forEach(d => d.onclick = () => { quiz = null; oshow(+d.dataset.k); });
+  ob.st.orient = O.side === "black" ? "b" : "w";
+  oshow(0);
+}
+function oshow(k) {
+  const v = O.variations[OV]; k = Math.max(0, Math.min(v.steps.length, k)); oi = k; ob.st.enabled = !!quiz;
+  if (k === 0) ob.set(v.steps[0].fen); else { ob.set(v.steps[k - 1].fen); ob.play(uci(v.steps[k - 1].uci)); }
+  document.querySelectorAll("#omoves .mv").forEach(d => d.classList.toggle("cur", +d.dataset.k === k));
+  const s = v.steps[k - 1], nx = v.steps[k];
+  if (!quiz) document.getElementById("onote").innerHTML = s ? `<b>${Math.ceil(k / 2)}${k % 2 ? "." : "…"} ${fr(s.san)}</b> — ${s.note}` + (nx ? "" : `<p class="muted" style="margin:8px 0 0">Fin de la variante. Essaie maintenant de la rejouer de mémoire avec « M'entraîner ».</p>`)
+    : `Avance coup par coup avec ▶ (ou les flèches du clavier) : chaque coup est expliqué.`;
+}
+document.getElementById("ofirst").onclick = () => { quiz = null; oshow(0); };
+document.getElementById("oprev").onclick = () => { quiz = null; oshow(oi - 1); };
+document.getElementById("onext").onclick = () => { quiz = null; oshow(oi + 1); };
+document.getElementById("olast").onclick = () => { quiz = null; oshow(O.variations[OV].steps.length); };
+document.getElementById("oflip").onclick = () => ob.flip();
+document.getElementById("oshow").onclick = () => { const s = O.variations[OV].steps[oi]; if (s) ob.arrows([U(s.uci, BLUE)]); };
+document.getElementById("oback").onclick = () => { O = null; quiz = null; document.getElementById("odetail").classList.add("hidden"); document.getElementById("olib").classList.remove("hidden"); };
+async function startQuiz(color) {
+  quiz = { color, errors: 0 }; ob.st.orient = color; oshow(0); ob.st.enabled = false;
+  document.getElementById("onote").innerHTML = `Joue les coups des ${color === "w" ? "Blancs" : "Noirs"} de la variante « ${O.variations[OV].name} ». Je joue l'autre camp.`;
+  await quizAdvance();
+}
+async function quizAdvance() {
+  const v = O.variations[OV];
+  while (quiz && oi < v.steps.length && (oi % 2 === 0) !== (quiz.color === "w")) { await sleep(450); if (!quiz) return; oshow(oi + 1); }
+  if (!quiz) return;
+  if (oi >= v.steps.length) {
+    document.getElementById("onote").innerHTML = `<div class="msg ok" style="margin:0">Variante terminée ${quiz.errors ? `avec ${quiz.errors} erreur(s) : recommence jusqu'à zéro !` : "sans faute : bravo !"}</div>`;
+    quiz = null; ob.st.enabled = false; return;
+  }
+  ob.st.enabled = true;
+}
+function onOpeningMove(mv) {
+  if (!quiz) return;
+  const v = O.variations[OV], s = v.steps[oi];
+  if (mv.from + mv.to === s.uci.slice(0, 4)) {
+    oshow(oi + 1);
+    document.getElementById("onote").innerHTML = `<span style="color:var(--accent)">Exact : ${fr(s.san)}.</span> — ${s.note}`;
+    ob.st.enabled = false; setTimeout(quizAdvance, 900);
+  } else {
+    quiz.errors++;
+    ob.arrows([U(mv.from + mv.to, RED), U(s.uci, GREEN)]);
+    document.getElementById("onote").innerHTML = `<span class="gaffe">Pas ce coup.</span> La théorie joue <b>${fr(s.san)}</b> — ${s.note} <span class="muted">Joue-le pour continuer.</span>`;
+  }
+}
+document.getElementById("oquizw").onclick = () => startQuiz("w");
+document.getElementById("oquizb").onclick = () => startQuiz("b");
 
 // ---------------- navigation
-document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
-  document.querySelectorAll("nav button").forEach(x => x.classList.remove("on")); b.classList.add("on");
-  document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
-  document.getElementById(b.dataset.tab).classList.remove("hidden");
-});
+function tab(name) {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+  document.querySelectorAll("main section").forEach(s => s.classList.toggle("hidden", s.id !== name));
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => tab(b.dataset.tab));
 document.getElementById("refresh").onclick = async () => { await api("/api/refresh", {}); setTimeout(load, 500); };
-mb.render(); pb.render();
+mb.render(); pb.render(); gb.render(); ob.render();
 load();
 </script>
 </body>

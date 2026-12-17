@@ -24,7 +24,7 @@ def build_profile(analyses: list[dict], stats: dict | None = None) -> dict:
     n = len(analyses)
     if n == 0:
         return {"games": 0}
-    mistakes = [dict(m, url=a["url"], opening=a["opening"]) for a in analyses for m in a["moves"] if m.get("kind")]
+    mistakes = [dict(m, url=a["url"], opening=a["opening"], opp=a.get("opp_name")) for a in analyses for m in a["moves"] if m.get("kind")]
     by_kind = collections.Counter(m["kind"] for m in mistakes)
     by_phase = collections.defaultdict(lambda: [0, 0.0])
     for a in analyses:
