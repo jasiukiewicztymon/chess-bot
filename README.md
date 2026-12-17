@@ -175,3 +175,12 @@ bash scripts/measure_elo.sh      # matchs de calibrage
 (policy « attention ») et de KataGo (têtes auxiliaires).
 
 Licence : Apache-2.0.
+
+## Entraîneur d'échecs (`coach/`)
+
+Un entraîneur personnel bâti sur Flair et Stockfish, dans le navigateur (`python -m coach.server`, http://localhost:8765) :
+récupère tes parties chess.com (API publique), les analyse (Stockfish pour la vérité, Flair pour les signaux :
+chances de gain / nulle / perte, positions critiques, coups difficiles à trouver), en tire ton profil (précision par
+phase, erreurs qui reviennent), transforme tes erreurs en exercices, choisit des puzzles Lichess sur tes thèmes faibles
+à ta difficulté (base libre de la Lichess), et compare tes ouvertures à ce que jouent les joueurs un peu plus forts
+(explorateur Lichess). Plateau : chess.js (BSD-2), livré avec.

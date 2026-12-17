@@ -8,3 +8,4 @@ runs/
 data/syzygy/
 models/flair/*.mlpackage/
 data/engines/
+data/coach/

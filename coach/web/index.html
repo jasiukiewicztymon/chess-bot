@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flair — entraîneur d'échecs</title>
+<style>
+  :root {
+    --bg: #f7f6f3; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d7d0; --accent: #2f6f4f; --bad: #b5452f; --warn: #b07a1c;
+    --light: #eeeed2; --dark: #769656; --sel: rgba(255, 214, 0, .55); --last: rgba(155, 199, 0, .45);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #18181a; --fg: #ececec; --muted: #9a9aa0; --line: #3a3a3e; --accent: #6fbf8f; --bad: #e07a63; --warn: #e0b057; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; color: var(--muted); }
+  .chip b { color: var(--fg); }
+  button { font: inherit; background: transparent; color: var(--fg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+  button:hover { border-color: var(--fg); }
+  button.primary { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  nav { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--line); }
+  nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 14px; color: var(--muted); }
+  nav button.on { color: var(--fg); border-bottom-color: var(--fg); }
+  main { padding: 24px 28px; max-width: 1120px; }
+  .status { font-size: 13px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+  .big { font-size: 28px; font-weight: 600; letter-spacing: -.02em; }
+  .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin: 4px 0 10px; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .weak { border-top: 1px solid var(--line); padding: 12px 0; }
+  .weak:first-child { border-top: 0; }
+  .weak b { display: block; }
+  .muted { color: var(--muted); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .board { display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); width: min(440px, 88vw); aspect-ratio: 1; border-radius: 6px; overflow: hidden; user-select: none; border: 1px solid var(--line); }
+  .sq { position: relative; display: flex; align-items: center; justify-content: center; font-size: min(42px, 8.5vw); line-height: 1; cursor: pointer; }
+  .sq.l { background: var(--light); } .sq.d { background: var(--dark); }
+  .sq.sel { box-shadow: inset 0 0 0 100px var(--sel); }
+  .sq.last { box-shadow: inset 0 0 0 100px var(--last); }
+  .sq.hint::after { content: ""; width: 26%; height: 26%; border-radius: 50%; background: rgba(0,0,0,.22); position: absolute; }
+  .pw { color: #fff; text-shadow: 0 0 2px #000, 0 0 1px #000; } .pb { color: #111; }
+  .side { flex: 1; min-width: 260px; }
+  .msg { padding: 10px 14px; border-radius: 8px; border: 1px solid var(--line); margin: 10px 0; }
+  .ok { border-color: var(--accent); color: var(--accent); } .no { border-color: var(--bad); color: var(--bad); }
+  .list { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; }
+  .item { padding: 10px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .item:hover, .item.on { background: rgba(127,127,127,.08); }
+  .tag { display: inline-block; font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; margin: 2px 4px 0 0; color: var(--muted); }
+  .gaffe { color: var(--bad); } .erreur { color: var(--warn); }
+  svg.spark { width: 100%; height: 60px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Flair <span>· entraîneur d'échecs</span></h1>
+  <div class="chips" id="chips"></div>
+  <div style="display:flex;gap:10px;align-items:center">
+    <span class="status" id="status"></span>
+    <button class="primary" id="refresh">Mettre à jour mon analyse</button>
+  </div>
+</header>
+<nav>
+  <button data-tab="profil" class="on">Mon profil</button>
+  <button data-tab="moments">Mes moments clés</button>
+  <button data-tab="puzzles">Puzzles</button>
+  <button data-tab="ouvertures">Ouvertures</button>
+</nav>
+<main>
+  <section id="profil"></section>
+  <section id="moments" class="hidden">
+    <div class="row">
+      <div><div class="board" id="mboard"></div><p class="muted" id="mhelp">Choisis un moment à droite, puis cherche le meilleur coup sur l'échiquier.</p></div>
+      <div class="side"><div id="mtext"></div><div class="list" id="mlist"></div></div>
+    </div>
+  </section>
+  <section id="puzzles" class="hidden">
+    <div class="row">
+      <div><div class="board" id="pboard"></div></div>
+      <div class="side">
+        <div id="pinfo"></div>
+        <div id="pmsg"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button id="phint">Indice</button><button id="psol">Voir la solution</button>
+          <button class="primary" id="pnext">Puzzle suivant</button><button id="pmore">Nouvelle série</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="ouvertures" class="hidden"></section>
+</main>
+
+<script type="module">
+import { Chess } from "/chess.js";
+
+const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const THEMES = { fork: "fourchette", pin: "clouage", skewer: "enfilade", hangingPiece: "pièce en prise", mateIn1: "mat en 1",
+  mateIn2: "mat en 2", mateIn3: "mat en 3", mate: "mat", endgame: "finale", rookEndgame: "finale de tours",
+  pawnEndgame: "finale de pions", defensiveMove: "défense", discoveredAttack: "attaque à la découverte",
+  kingsideAttack: "attaque sur le roi", advantage: "avantage", crushing: "gain net", middlegame: "milieu de jeu",
+  opening: "ouverture", short: "court", long: "long", oneMove: "un coup", trappedPiece: "pièce piégée",
+  attraction: "attraction", deflection: "déviation", sacrifice: "sacrifice", quietMove: "coup calme", equality: "égalité",
+  backRankMate: "mat du couloir", promotion: "promotion", doubleCheck: "échec double", intermezzo: "coup intermédiaire" };
+const KIND = { en_prise: "pièce en prise", tactique_subie: "tactique adverse", tactique_ratee: "tactique ratée",
+  mat_subi: "mat non vu", coup_unique: "coup unique", autre: "plan" };
+let S = {};
+
+function makeBoard(el, onMove) {
+  const st = { chess: new Chess(), orient: "w", sel: null, last: null, enabled: true };
+  function render() {
+    el.innerHTML = "";
+    const files = "abcdefgh";
+    const hints = st.sel ? st.chess.moves({ square: st.sel, verbose: true }).map(m => m.to) : [];
+    for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
+      const rank = st.orient === "w" ? 8 - r : r + 1, file = st.orient === "w" ? files[f] : files[7 - f];
+      const sq = file + rank, p = st.chess.get(sq), d = document.createElement("div");
+      d.className = "sq " + ((files.indexOf(file) + rank) % 2 ? "d" : "l");
+      if (st.sel === sq) d.classList.add("sel");
+      else if (st.last && (st.last.from === sq || st.last.to === sq)) d.classList.add("last");
+      if (hints.includes(sq)) d.classList.add("hint");
+      if (p) { d.textContent = GLYPH[p.type]; d.classList.add(p.color === "w" ? "pw" : "pb"); }
+      d.onclick = () => click(sq);
+      el.appendChild(d);
+    }
+  }
+  function click(sq) {
+    if (!st.enabled) return;
+    const p = st.chess.get(sq);
+    if (st.sel && st.sel !== sq) {
+      const legal = st.chess.moves({ square: st.sel, verbose: true }).find(m => m.to === sq);
+      if (legal) { const from = st.sel; st.sel = null; render(); onMove({ from, to: sq, promotion: "q" }); return; }
+    }
+    st.sel = p && p.color === st.chess.turn() ? sq : null;
+    render();
+  }
+  return {
+    st, render,
+    set(fen, orient) { st.chess.load(fen); if (orient) st.orient = orient; st.sel = null; st.last = null; render(); },
+    play(m) { const mv = st.chess.move(m); st.last = mv ? { from: mv.from, to: mv.to } : null; render(); return mv; },
+  };
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  return r.json();
+}
+
+async function load() {
+  S = await api("/api/state");
+  document.getElementById("status").textContent = S.busy ? S.status : (S.profile && S.profile.games ? "" : "Lance la première analyse →");
+  document.getElementById("refresh").disabled = S.busy;
+  const st = (S.profile && S.profile.stats) || {};
+  document.getElementById("chips").innerHTML = [
+    `<span class="chip">${S.user}</span>`,
+    st.rapid ? `<span class="chip">rapide <b>${st.rapid.rating}</b></span>` : "",
+    st.blitz ? `<span class="chip">blitz <b>${st.blitz.rating}</b></span>` : "",
+    S.puzzle_rating ? `<span class="chip">puzzles ici <b>${S.puzzle_rating}</b></span>` : ""].join("");
+  renderProfile(); renderMoments(); renderOpenings();
+  if (!pz.list.length && S.puzzles.length) { pz.list = S.puzzles; pz.i = 0; showPuzzle(); }
+  if (S.busy) setTimeout(load, 2000);
+}
+
+function spark(vals) {
+  if (!vals || vals.length < 2) return "";
+  const lo = Math.min(...vals) - 10, hi = Math.max(...vals) + 10, w = 300, h = 60;
+  const pts = vals.map((v, i) => `${(i / (vals.length - 1)) * w},${h - ((v - lo) / (hi - lo)) * h}`).join(" ");
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+}
+
+function renderProfile() {
+  const p = S.profile || {}, el = document.getElementById("profil");
+  if (!p.games) { el.innerHTML = `<div class="card"><h3>Bienvenue</h3><p>Clique sur « Mettre à jour mon analyse » : je récupère tes dernières parties chess.com, Stockfish et Flair les analysent (quelques minutes), puis je te montre ton profil, tes moments clés et des puzzles choisis pour toi.</p>${S.busy ? `<p class="muted">${S.status}</p>` : ""}</div>`; return; }
+  const ph = p.phase_accuracy || {};
+  const phases = ["ouverture", "milieu", "finale"].filter(k => ph[k] != null).map(k =>
+    `<div>${k[0].toUpperCase() + k.slice(1)} <span class="muted">· ${ph[k]} %</span></div><div class="bar"><i style="width:${ph[k]}%"></i></div>`).join("");
+  const weak = (p.weaknesses || []).slice(0, 5).map(w =>
+    `<div class="weak"><b>${w.label} <span class="muted">· ${w.per10} pour 10 parties</span></b><span class="muted">${w.advice}</span></div>`).join("");
+  el.innerHTML = `
+    <div class="grid">
+      <div class="card"><h3>Classement actuel</h3><div class="big">${p.rating_now ?? "—"}</div>${spark(p.rating_history)}</div>
+      <div class="card"><h3>Précision moyenne</h3><div class="big">${p.accuracy} %</div><div class="muted">sur ${p.games} parties</div></div>
+      <div class="card"><h3>Score</h3><div class="big">${p.score} %</div><div class="muted">${p.blunders_per_game} gaffe(s) par partie</div></div>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <div class="card" style="flex:1;min-width:260px"><h3>Précision par phase de jeu</h3>${phases}</div>
+      <div class="card" style="flex:2;min-width:320px"><h3>Ce qui te coûte le plus de points</h3>${weak || '<p class="muted">Rien de marquant : bravo !</p>'}</div>
+    </div>`;
+}
+
+// ---------------- moments clés (tes propres positions, en exercice)
+const mb = makeBoard(document.getElementById("mboard"), onMomentMove);
+let cur = null;
+function renderMoments() {
+  const ms = (S.profile && S.profile.key_moments) || [], el = document.getElementById("mlist");
+  el.innerHTML = ms.map((m, i) => `<div class="item" data-i="${i}"><span class="${m.level}">${m.level}</span> · coup ${m.move_no} · ${m.opening}<br><span class="tag">${KIND[m.kind] || m.kind}</span><span class="tag">${m.phase}</span></div>`).join("")
+    || '<p class="muted" style="padding:12px">Pas encore de moments clés.</p>';
+  el.querySelectorAll(".item").forEach(d => d.onclick = () => { el.querySelectorAll(".item").forEach(x => x.classList.remove("on")); d.classList.add("on"); openMoment(ms[+d.dataset.i]); });
+}
+function openMoment(m) {
+  cur = m; mb.st.enabled = true;
+  mb.set(m.fen, m.fen.split(" ")[1]);
+  document.getElementById("mtext").innerHTML = `<div class="msg">Dans ta partie, tu as joué <b>${m.played}</b>. Trouve mieux.</div>`;
+}
+function onMomentMove(mv) {
+  if (!cur) return;
+  const r = mb.play(mv); if (!r) return;
+  mb.st.enabled = false;
+  const good = r.san.replace(/[+#]/, "") === cur.best.replace(/[+#]/, "");
+  document.getElementById("mtext").innerHTML = `<div class="msg ${good ? "ok" : "no"}">${good ? "Bien vu : " : "Pas tout à fait. Le meilleur coup était "}<b>${cur.best}</b>.</div><p>${cur.explication}</p>`
+    + (cur.wdl ? `<p class="muted">Flair, avant le coup : ${Math.round(cur.wdl[0] * 100)} % de gain, ${Math.round(cur.wdl[1] * 100)} % de nulle, ${Math.round(cur.wdl[2] * 100)} % de perte.</p>` : "")
+    + `<button onclick="window.retry()">Réessayer</button>`;
+}
+window.retry = () => cur && openMoment(cur);
+
+// ---------------- puzzles
+const pz = { list: [], i: 0, step: 0, failed: false };
+const pb = makeBoard(document.getElementById("pboard"), onPuzzleMove);
+function showPuzzle() {
+  const p = pz.list[pz.i]; if (!p) return;
+  pz.step = 1; pz.failed = false; pb.st.enabled = false;
+  const c = new Chess(p.fen); const me = c.turn() === "w" ? "b" : "w";
+  pb.set(p.fen, me);
+  setTimeout(() => { pb.play(uci(p.moves[0])); pb.st.enabled = true; }, 500);
+  document.getElementById("pinfo").innerHTML = `<h3 style="margin:0">Puzzle ${pz.i + 1}/${pz.list.length} · difficulté ${p.rating}</h3>
+    <p class="muted">${me === "w" ? "Les Blancs" : "Les Noirs"} jouent. ${p.themes.filter(t => THEMES[t]).slice(0, 3).map(t => `<span class="tag">${THEMES[t]}</span>`).join("")}</p>`;
+  document.getElementById("pmsg").innerHTML = "";
+}
+function uci(u) { return { from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] || "q" }; }
+function onPuzzleMove(mv) {
+  const p = pz.list[pz.i], expected = p.moves[pz.step];
+  const r = pb.play(mv); if (!r) return;
+  const isMate = pb.st.chess.isCheckmate();
+  if ((r.from + r.to + (r.promotion && r.promotion !== "q" ? r.promotion : "")) === expected.slice(0, 4) + (expected[4] && expected[4] !== "q" ? expected[4] : "") || isMate) {
+    pz.step++;
+    if (pz.step >= p.moves.length || isMate) return done(true);
+    pb.st.enabled = false;
+    setTimeout(() => { pb.play(uci(p.moves[pz.step])); pz.step++; pb.st.enabled = true; }, 450);
+  } else {
+    pz.failed = true; pb.st.enabled = false;
+    document.getElementById("pmsg").innerHTML = `<div class="msg no">Ce n'est pas le coup. Regarde la solution, ou passe au suivant.</div>`;
+    record(false);
+  }
+}
+async function record(ok) {
+  const p = pz.list[pz.i]; if (p.recorded) return; p.recorded = true;
+  const r = await api("/api/puzzle", { id: p.id, rating: p.rating, ok });
+  S.puzzle_rating = r.rating; load();
+}
+function done(ok) {
+  pb.st.enabled = false;
+  document.getElementById("pmsg").innerHTML = `<div class="msg ok">Réussi !</div>`;
+  if (!pz.failed) record(true);
+}
+document.getElementById("pnext").onclick = () => { if (pz.i < pz.list.length - 1) { pz.i++; showPuzzle(); } };
+document.getElementById("psol").onclick = () => {
+  const p = pz.list[pz.i]; record(false); pz.failed = true;
+  const c = new Chess(p.fen); const sans = p.moves.map(u => c.move(uci(u)).san);
+  document.getElementById("pmsg").innerHTML = `<div class="msg">Solution : ${sans.slice(1).join(" ")}</div>`;
+};
+document.getElementById("phint").onclick = () => {
+  const p = pz.list[pz.i]; const sq = p.moves[pz.step].slice(0, 2);
+  document.getElementById("pmsg").innerHTML = `<div class="msg">Indice : la pièce à jouer est en <b>${sq}</b>.</div>`;
+};
+document.getElementById("pmore").onclick = async () => { await api("/api/more_puzzles", {}); pz.list = []; await load(); };
+
+// ---------------- ouvertures
+function renderOpenings() {
+  const p = S.profile || {}, el = document.getElementById("ouvertures");
+  const rows = (p.openings || []).map(o => `<tr><td>${o.name}</td><td>${o.color === "white" ? "Blancs" : "Noirs"}</td><td>${o.games}</td><td>${o.score} %</td><td>${o.accuracy} %</td></tr>`).join("");
+  const div = (S.openings || []).map(d => `<div class="weak"><b>${d.opening}, coup ${d.move_no}</b>Tu joues <b>${d.played}</b> (${d.share_mine} % des joueurs ${d.bands.replace(",", "–")}). Les joueurs plus forts jouent surtout <b>${d.stronger}</b> (${d.share_stronger} %), sur ${d.games.toLocaleString("fr")} parties.</div>`).join("");
+  el.innerHTML = `<div class="card"><h3>Tes ouvertures</h3><table><tr><th>Ouverture</th><th>Couleur</th><th>Parties</th><th>Score</th><th>Précision</th></tr>${rows}</table></div>
+    <div class="card" style="margin-top:14px"><h3>Là où tu t'écartes des joueurs un peu plus forts</h3>${div || '<p class="muted">Rien trouvé (ou explorateur Lichess indisponible pour l\'instant).</p>'}</div>`;
+}
+
+// ---------------- navigation
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.remove("on")); b.classList.add("on");
+  document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
+  document.getElementById(b.dataset.tab).classList.remove("hidden");
+});
+document.getElementById("refresh").onclick = async () => { await api("/api/refresh", {}); setTimeout(load, 500); };
+mb.render(); pb.render();
+load();
+</script>
+</body>
+</html>
