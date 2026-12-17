@@ -1,0 +1,24 @@
+{
+  "label": "flair-uci-moy3-1s",
+  "movetime": 1.0,
+  "sf_movetime": 0.1,
+  "matches": [
+    {
+      "opponent_elo": 2800,
+      "wins": 9,
+      "draws": 7,
+      "losses": 4
+    },
+    {
+      "opponent_elo": 3100,
+      "wins": 3,
+      "draws": 7,
+      "losses": 10
+    }
+  ],
+  "elo": 2929,
+  "elo_ci95": [
+    2811,
+    3047
+  ]
+}

@@ -27,10 +27,13 @@ def main():
     ap.add_argument("--sf-movetime", type=float, default=0.1, help="secondes par coup pour Stockfish limité")
     ap.add_argument("--stockfish", default=shutil.which("stockfish") or "/opt/homebrew/bin/stockfish")
     ap.add_argument("--label", default="flair-uci")
+    ap.add_argument("--net", default=None, help="grand réseau à utiliser (option StrongNet de flair-uci)")
     ap.add_argument("--engine", default=os.path.join(ROOT, "flair-uci"), help="moteur UCI à tester (par défaut flair-uci)")
     args = ap.parse_args()
 
     flair = chess.engine.SimpleEngine.popen_uci([args.engine])
+    if args.net:
+        flair.configure({"StrongNet": os.path.abspath(args.net)})
     sf = chess.engine.SimpleEngine.popen_uci(args.stockfish)
     matches, pgns = [], []
     try:

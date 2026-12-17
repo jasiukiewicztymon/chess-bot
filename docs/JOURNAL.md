@@ -475,3 +475,8 @@ le premier gain dont la marge exclut zéro.
 n'a marché qu'une fois (+56, puis −31 au 2e tour) ; apprendre les coups de Stockfish *dans les positions que Flair
 joue réellement* donne +70 d'un coup. Ce sont les positions où le réseau doit être bon, et Stockfish y donne de
 meilleures réponses que Flair. moy3 devient le grand réseau par défaut.
+
+**moy3 contre Stockfish** (même mesure, 40 parties) : 9 · 7 · 4 contre 2800, 3 · 7 · 10 contre 3100 → **2929
+(2811 – 3047)**, contre 2992 pour moy. 19 points sur 40 contre 22 : un écart de 3 points, dans le bruit de 40 parties
+(chaque mesure ±120). Le duel (+70, marge +15 à +130) et ce match ne se contredisent pas statistiquement, mais
+ne concordent pas non plus : départage en cours avec 40 parties de plus pour chacun, en blocs alternés.
