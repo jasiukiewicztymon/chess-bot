@@ -487,3 +487,25 @@ alors que moy3 la bat en duel (+70). **Découverte 26 : un duel entre réseaux d
 progrès.** moy3 a appris sur les positions de ses propres parties ; ça l'aide contre un adversaire qui joue comme elle,
 pas contre Stockfish. Désormais, un réseau n'est adopté qu'après un match contre des adversaires extérieurs.
 moy redevient le réseau par défaut ; un tournoi (Stockfish à trois niveaux, Leela, et tous contre tous) doit trancher.
+
+## 17 décembre (soir) — Le tournoi : tous les réseaux se valent
+
+Tournoi « gauntlet » sur le Mac (`flair.gauntlet`, 216 parties, 1 s par coup ; Leela absente : réseau non téléchargé) :
+v3b, v4sp-full, moy et moy3 contre Stockfish 2500 / 2800 / 3100 et entre eux, 12 parties par confrontation.
+
+| Réseau | sf-2500 | sf-2800 | sf-3100 | v3b | v4sp-full | moy | moy3 | Elo commun |
+|---|---|---|---|---|---|---|---|---|
+| v3b | 11/12 | 8,5/12 | 6/12 | — | 9/12 | 4,5/12 | 8/12 | 3036 |
+| moy3 | 10,5/12 | 8/12 | 6,5/12 | 4/12 | 6/12 | 7,5/12 | — | 2991 |
+| moy | 11,5/12 | 5,5/12 | 4/12 | 7,5/12 | 9/12 | — | 4,5/12 | 2986 |
+| v4sp-full | 12/12 | 8,5/12 | 6/12 | 3/12 | — | 3/12 | 6/12 | 2951 |
+
+**Toutes les parties contre Stockfish réunies** (matchs des 15–17 décembre + tournoi, 1 s par coup) :
+v3b **2941** (2860 – 3024, 106 parties), moy **2933** (2862 – 3005, 116), moy3 **2929** (2858 – 3001, 116).
+
+**Découverte 27 : aucune version après la v3b n'est mesurablement meilleure contre Stockfish.** Les +56, +56 et +70 des
+duels étaient des effets de famille et de bruit ; les écarts réels sont plus petits que ce que 100 parties
+permettent de voir (± 75). Le classement change d'une mesure à l'autre. Le bond de Flair (~2400 → ~2940 sur le Mac)
+vient de la vitesse de la recherche (Rust + Neural Engine), pas des réglages du réseau qui ont suivi.
+Le réseau a atteint ce qu'il peut tirer de ses ~6 M positions : pour progresser, il faut changer d'échelle
+(beaucoup plus de données variées, réseau plus gros), pas d'astuce.
