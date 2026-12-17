@@ -1,7 +1,7 @@
 """Prépare les parties contre soi-même pour l'entraînement : rassemble les fichiers, ignore une ligne coupée
 (arrêt brutal), et corrige l'étiquette only_move des premières parties.
 
-  python -m flair.selfplay_clean data/selfplay sortie.jsonl
+  python -m flair.selfplay_clean data/selfplay sortie.jsonl [motif]    # motif : ex. "sp-20261216-2317*" (défaut : tout)
 
 Les parties jouées avant la correction de flair.selfplay marquaient only_move dès que la recherche donnait
 >= 90 % de ses visites à un coup : 33 % des positions, contre 7,6 % dans les données Stockfish (écart >= 150 cp).
@@ -18,9 +18,10 @@ FIXED_AFTER = "sp-20261216-1500"  # fichiers produits après la correction : ét
 
 def main():
     src, dst = sys.argv[1], sys.argv[2]
+    pattern = sys.argv[3] if len(sys.argv) > 3 else "*"
     n = bad = zeroed = 0
     with open(dst, "w") as out:
-        for path in sorted(glob.glob(os.path.join(src, "*.jsonl"))):
+        for path in sorted(glob.glob(os.path.join(src, pattern if pattern.endswith(".jsonl") else pattern + ".jsonl"))):
             old = os.path.basename(path) < FIXED_AFTER
             with open(path) as f:
                 for line in f:
