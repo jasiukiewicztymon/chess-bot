@@ -480,3 +480,10 @@ meilleures réponses que Flair. moy3 devient le grand réseau par défaut.
 (2811 – 3047)**, contre 2992 pour moy. 19 points sur 40 contre 22 : un écart de 3 points, dans le bruit de 40 parties
 (chaque mesure ±120). Le duel (+70, marge +15 à +130) et ce match ne se contredisent pas statistiquement, mais
 ne concordent pas non plus : départage en cours avec 40 parties de plus pour chacun, en blocs alternés.
+
+**Départage contre Stockfish** (40 parties de plus chacun, blocs alternés ; total 80 parties par réseau, 2800 et 3100) :
+moy **2950 (2867 – 3033)**, moy3 **2903 (2819 – 2986)**. Les marges se recouvrent, mais moy est devant contre Stockfish
+alors que moy3 la bat en duel (+70). **Découverte 26 : un duel entre réseaux de la même famille peut surestimer un
+progrès.** moy3 a appris sur les positions de ses propres parties ; ça l'aide contre un adversaire qui joue comme elle,
+pas contre Stockfish. Désormais, un réseau n'est adopté qu'après un match contre des adversaires extérieurs.
+moy redevient le réseau par défaut ; un tournoi (Stockfish à trois niveaux, Leela, et tous contre tous) doit trancher.
