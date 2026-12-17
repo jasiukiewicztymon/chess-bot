@@ -50,7 +50,7 @@ class Player:
     def start(self):
         if self.engine is None:
             if self.kind == "flair":
-                self.engine = chess.engine.SimpleEngine.popen_uci([os.path.join(ROOT, "flair-uci")])
+                self.engine = chess.engine.SimpleEngine.popen_uci([os.path.join(ROOT, "flair-uci")], timeout=None)
                 self.engine.configure({"StrongNet": os.path.join(ROOT, f"models/flair/flair-large-{self.kw['net']}.pt"),
                                        "OwnBook": False})
             elif self.kind == "sf":

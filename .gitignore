@@ -7,3 +7,4 @@ runs/
 .pytest_cache/
 data/syzygy/
 models/flair/*.mlpackage/
+data/engines/
