@@ -10,9 +10,14 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 ## En bref
 
+- **Flair ≈ 3060 équivalent CCRL Blitz** (IC 95 % 2962 – 3160, 48 parties), sur un MacBook Air M4, à pendule égale
+  (60 s + 1 s) contre trois anciens Stockfish dont le classement CCRL Blitz est publié : 1.8 (3058) 50 %,
+  2.0.1 (3089) 40,6 %, 3 (3127) 46,9 %. Mesure maison, pas un classement officiel CCRL (voir le journal, découverte 28).
+- **L'entraîneur d'échecs** (`coach/`) : ton profil depuis chess.com, tes erreurs en exercices, tes parties revues coup
+  par coup, des puzzles Lichess ciblés et la théorie guidée de 12 ouvertures (voir plus bas).
 - **Apprendre de ses propres parties (un tour de boucle, ~320 000 positions) : +56 Elo en duel** (v4sp-full contre v3b),
-  **puis encore +56 en faisant la moyenne des poids** de la v3b et de la v4sp-full (`flair-large-moy`, réseau par défaut).
-- **Positions des parties de Flair annotées par Stockfish : encore +70 Elo en duel** (`flair-large-moy3`, réseau par défaut).
+  **puis encore +56 en faisant la moyenne des poids** de la v3b et de la v4sp-full (`flair-large-moy`, le réseau par défaut).
+- **Positions des parties de Flair annotées par Stockfish : encore +70 Elo en duel** (`flair-large-moy3`).
 - **Bilan, toutes les parties contre Stockfish réunies (1 s par coup, Mac) : v3b 2941, moy 2933, moy3 2929** (~110 parties
   chacun, ± 75) : les réseaux qui ont suivi la v3b ne sont pas mesurablement meilleurs ; les gains vus en duel étaient
   des effets de famille (voir le journal, découvertes 26–27).

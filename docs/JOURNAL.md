@@ -509,3 +509,24 @@ permettent de voir (± 75). Le classement change d'une mesure à l'autre. Le bon
 vient de la vitesse de la recherche (Rust + Neural Engine), pas des réglages du réseau qui ont suivi.
 Le réseau a atteint ce qu'il peut tirer de ses ~6 M positions : pour progresser, il faut changer d'échelle
 (beaucoup plus de données variées, réseau plus gros), pas d'astuce.
+
+## 17 décembre (nuit) — Une mesure comparable au CCRL : ~3060
+
+Pour situer Flair sur une échelle reconnue, il a joué à pendule égale (60 s + 1 s, MacBook Air M4, réseau moy,
+`flair.ccrl_match`) contre trois anciennes versions de Stockfish dont le classement CCRL Blitz est publié, compilées sur
+le Mac (16 parties chacune, ouvertures appariées ; Stockfish 1.6.3 n'a pas compilé sur Apple Silicon) :
+
+| Adversaire (CCRL Blitz) | V / N / D | Score | Elo de performance |
+|---|---|---|---|
+| Stockfish 1.8 (3058) | 6 / 4 / 6 | 50,0 % | ~3058 |
+| Stockfish 2.0.1 (3089) | 5 / 3 / 8 | 40,6 % | ~3023 |
+| Stockfish 3 (3127) | 6 / 3 / 7 | 46,9 % | ~3105 |
+
+**Équivalent CCRL Blitz : 3062 (IC 95 % 2962 – 3160, 48 parties).**
+
+**Découverte 28 : à pendule égale, Flair joue au niveau des Stockfish de 2010–2013, autour de 3060 CCRL Blitz.**
+Ma prévision était ~2850 : je me suis trompé de 200 points vers le bas. Le score contre Stockfish 3 (le plus fort) est
+meilleur que contre 2.0.1 : avec 16 parties par adversaire, c'est du bruit (± 170 par adversaire). Réserves : ce n'est
+pas un classement officiel (machine, compilation et livre d'ouvertures différents de ceux du CCRL ; les anciens
+Stockfish ont été compilés sans les instructions x86 pour lesquelles ils étaient optimisés, ce qui peut les affaiblir
+un peu). La conclusion prudente : **Flair est un moteur de l'ordre de 3000 CCRL Blitz sur un ordinateur portable.**

@@ -12,8 +12,10 @@
 | **Flair v3** + livre + tables | 0,27 M + **5,82 M** | **6 000 000 positions, Stockfish 19** | **2223** (2162 – 2284) à 200 simulations/coup |
 | Flair v3, 800 simulations/coup | idem | idem | **2478** (2412 – 2547) |
 | **Flair v3, 1 600 simulations/coup** | idem | idem | **2606** (2557 – 2655), 360 parties de 1900 à 3100 |
+| Flair (moy), Rust + Neural Engine, 1 s/coup, MacBook Air M4 | idem | + ~640 000 positions de ses parties | **2933** (2862 – 3005), 116 parties |
+| **Flair (moy), pendule 60 s + 1 s, MacBook Air M4** | idem | idem | **≈ 3062 équivalent CCRL Blitz** (2962 – 3160), 48 parties contre Stockfish 1.8 / 2.0.1 / 3 |
 
-Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com). Détails en section 6.
+Elo sur l'échelle `UCI_Elo` de Stockfish 19 (pas l'Elo chess.com), sauf la dernière ligne : échelle CCRL Blitz, mesure maison (voir le journal, découverte 28). Détails en section 6.
 
 Toutes les mesures du 14 décembre 2026. Les fichiers bruts sont dans `results/`.
 
