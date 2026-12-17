@@ -451,3 +451,12 @@ tournaient en même temps sur le Mac : Flair n'avait alors que la moitié de sa 
 
 Incident : la copie de v5sp téléchargée depuis Modal juste après la fin de l'entraînement était corrompue
 (bloc illisible) ; à retélécharger, et à vérifier systématiquement après chaque téléchargement.
+
+## 17 décembre — 2e tour de boucle : pas de gain
+
+Parties contre soi-même jouées par « moy » (303 610 positions, une nuit), entraînement v5sp en partant de moy
+(Stockfish + 1er tour ×2 + 2e tour ×4, 2 époques ; lancé en arrière-plan sur Modal après une coupure réseau),
+puis moy2 = ½ moy + ½ v5sp. Duel moy2 contre moy, 100 parties : 36 V · 19 N · 45 D, **−31 Elo (IC 95 % −95 à +30)**.
+**Découverte 24 : le 2e tour n'a rien apporté.** Hypothèses : les parties d'un réseau déjà plus fort, à seulement
+800 simulations, apprennent peu de neuf au réseau ; et l'entraînement sur ses propres coups renforce aussi ses
+erreurs. « moy » reste le réseau par défaut (~2990 à 1 s par coup sur le Mac).
