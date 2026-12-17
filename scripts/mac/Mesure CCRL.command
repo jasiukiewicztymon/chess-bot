@@ -11,6 +11,7 @@ for t in sf_1.6.3 sf_1.8 sf_2.0.1 sf_3; do
   if [ ! -x data/engines/stockfish-$t ]; then
     echo "==> Compilation de Stockfish ${t#sf_}"
     rm -rf /tmp/flair-$t && git clone -q --depth 1 --branch $t https://github.com/official-stockfish/Stockfish.git /tmp/flair-$t
+    perl -pi -e 's/^\s*#\s*define USE_BSFQ\s*$/\n/' /tmp/flair-$t/src/types.h
     (cd /tmp/flair-$t/src && clang++ -O3 -std=c++11 -w -fno-exceptions -fno-rtti -DNDEBUG -DIS_64BIT -DNO_PREFETCH *.cpp -lpthread \
       -o ~/Dev/chess-bot/data/engines/stockfish-$t) && echo "    ok" || echo "    échec : cette version sera sautée"
   fi
