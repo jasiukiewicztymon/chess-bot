@@ -46,7 +46,7 @@ jobs:
         run: |
           D=dist/flair-${{ matrix.name }}
           mkdir -p $D
-          cp models/flair/flair-large-v3b.onnx $D/flair.onnx
+          cp models/flair/flair-large-moy.onnx $D/flair.onnx
           cp data/book/elite.json.gz $D/book.json.gz
           cp rust/flair_core/README-flair.txt $D/LISEZMOI.txt
           if [ "${{ runner.os }}" = "Windows" ]; then

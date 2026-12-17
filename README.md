@@ -108,7 +108,7 @@ python -m flair.bench --data data/positions_b.jsonl --net models/flair/flair-sma
 Page **Releases** du dépôt : une archive par système (`flair-windows-x64.zip`, `flair-macos-arm64.zip`,
 `flair-linux-x64.zip`), construite et vérifiée par GitHub Actions (`.github/workflows/flair-release.yml`).
 Chaque archive contient le moteur UCI `flair` (Rust : recherche + livre + tables Syzygy), le réseau `flair.onnx`
-(grand réseau v3b) et ONNX Runtime. Le moteur choisit seul l'accélérateur : n'importe quel GPU sous Windows
+(grand réseau « moy ») et ONNX Runtime. Le moteur choisit seul l'accélérateur : n'importe quel GPU sous Windows
 (DirectML), Neural Engine / GPU des Mac (Core ML), GPU NVIDIA sous Linux (CUDA), sinon le processeur.
 
 La force dépend du nombre de positions évaluées par seconde : sur processeur seul, Flair calcule plusieurs fois
