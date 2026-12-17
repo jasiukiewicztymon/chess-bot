@@ -98,7 +98,7 @@ def play_game(mcts, book, tb, rng, sims, noise_alpha=0.3, temp_plies=20, max_pli
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--net", default="models/flair/flair-large-moy.pt")
+    ap.add_argument("--net", default="models/flair/flair-large-moy3.pt")
     ap.add_argument("--device", default="ane", help="ane (Mac), mps, cuda, cpu")
     ap.add_argument("--sims", type=int, default=800)
     ap.add_argument("--batch", type=int, default=128)

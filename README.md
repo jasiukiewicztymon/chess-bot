@@ -12,6 +12,7 @@ Les chiffres sont dans [RESULTS.md](RESULTS.md).
 
 - **Apprendre de ses propres parties (un tour de boucle, ~320 000 positions) : +56 Elo en duel** (v4sp-full contre v3b),
   **puis encore +56 en faisant la moyenne des poids** de la v3b et de la v4sp-full (`flair-large-moy`, réseau par défaut).
+- **Positions des parties de Flair annotées par Stockfish : encore +70 Elo en duel** (`flair-large-moy3`, réseau par défaut).
 - **Avec le réseau « moy » : ~2990 Elo à 1 s par coup sur MacBook Air** (IC 95 % 2874 – 3111, 40 parties : 67,5 % contre
   Stockfish 2800, 42,5 % contre 3100).
 - **Sur un MacBook Air M4 (recherche Rust + Neural Engine, réseau v3b) : ~2900 Elo à 1 s par coup** (IC 95 % 2802 – 3002, 70 parties ;

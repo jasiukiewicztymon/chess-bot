@@ -460,3 +460,18 @@ puis moy2 = ½ moy + ½ v5sp. Duel moy2 contre moy, 100 parties : 36 V · 19 N �
 **Découverte 24 : le 2e tour n'a rien apporté.** Hypothèses : les parties d'un réseau déjà plus fort, à seulement
 800 simulations, apprennent peu de neuf au réseau ; et l'entraînement sur ses propres coups renforce aussi ses
 erreurs. « moy » reste le réseau par défaut (~2990 à 1 s par coup sur le Mac).
+
+## 17 décembre — Les positions de Flair, annotées par Stockfish : +70 Elo
+
+Les 623 257 positions des deux tours de parties contre soi-même, sans doublons : **567 572 positions**, celles que
+Flair rencontre vraiment. Réannotées par Stockfish 19 à 40 000 nœuds sur Modal (9 min, ~0,45 $), puis
+v6 = moy + 2 époques sur Stockfish d'origine + ces positions (×3), entraînée en arrière-plan (31 min), et
+moy3 = ½ moy + ½ v6.
+
+Duel moy3 contre moy (100 parties, 800 simulations) : 44 V · 32 N · 24 D, **+70 Elo (IC 95 % +15 à +130)** —
+le premier gain dont la marge exclut zéro.
+
+**Découverte 25 : les parties contre soi-même valent surtout pour leurs *positions*.** Apprendre ses propres coups
+n'a marché qu'une fois (+56, puis −31 au 2e tour) ; apprendre les coups de Stockfish *dans les positions que Flair
+joue réellement* donne +70 d'un coup. Ce sont les positions où le réseau doit être bon, et Stockfish y donne de
+meilleures réponses que Flair. moy3 devient le grand réseau par défaut.
