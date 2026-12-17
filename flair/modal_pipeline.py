@@ -177,9 +177,26 @@ def train_remote(argv: list, out_name: str, init_bytes: bytes | None = None):
     sys.argv = ["flair.train", *argv, "--out", out, "--device", "cuda", "--workers", "6", "--amp"]
     t = time.time()
     flair_train.main()
+    with open(out + ".done", "w") as f:  # repère « entraînement terminé » (le .pt apparaît dès la 1re époque)
+        f.write(f"{time.time() - t:.0f}\n")
     volume.commit()
     with open(out, "rb") as f:
         return f.read(), time.time() - t
+
+
+@app.local_entrypoint()
+def train_bg(data: str = "c19,d", blocks: int = 10, channels: int = 128, epochs: int = 4, batch: int = 1024,
+             lr: float = 1e-3, out: str = "models/flair/flair-medium-v3.pt", init: str = "",
+             threat: bool = False, buckets: int = 1):
+    """Comme train, mais lance l'entraînement en arrière-plan et rend la main tout de suite (avec modal run --detach).
+    L'entraînement ne dépend plus de la connexion du Mac. Fin : fichier /models/<nom>.pt.done dans le volume."""
+    argv = ["--data", *[f"{DATA}/packed/{d}" for d in data.split(",")], "--blocks", str(blocks), "--channels", str(channels),
+            "--epochs", str(epochs), "--batch", str(batch), "--lr", str(lr), "--buckets", str(buckets)]
+    if threat:
+        argv.append("--threat")
+    init_bytes = open(init, "rb").read() if init else None
+    call = train_remote.spawn(argv, os.path.basename(out), init_bytes)
+    print(f"Entraînement lancé en arrière-plan ({call.object_id}) -> flair-data:/models/{os.path.basename(out)}")
 
 
 @app.local_entrypoint()
